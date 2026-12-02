@@ -1,59 +1,201 @@
-<!-- ... existing code ... -->
-    .menu-btn.friends { background: #1f6feb; border-color: #58a6ff; }
-    .menu-btn.online { background: #2ea043; border-color: #39ff14; color: #fff; box-shadow: 0 0 14px rgba(57, 255, 20, 0.35); }
-    .menu-btn.setpiece { background: #8957e5; border-color: #bc8cff; }
-<!-- ... existing code ... -->
-    .setting-row {
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RETRO SOCCER '94 — Complete Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-touch-callout: none; }
+    body {
+      background: #0d1117;
+      color: #f0f6fc;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    #hud {
+      width: 960px;
+      max-width: 98vw;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-
-    /* --- ONLINE LOBBY & ROOM UI --- */
-    .online-box {
       background: #161b22;
-      border: 2px solid #30363d;
-      padding: 16px;
-      width: 100%;
-      max-width: 480px;
-      margin-bottom: 14px;
-      text-align: center;
-    }
-    .room-code-display {
-      font-size: 30px;
-      font-weight: bold;
-      letter-spacing: 6px;
-      color: #39ff14;
-      background: #0d1117;
-      border: 2px dashed #39ff14;
+      border: 3px solid #30363d;
+      border-bottom: none;
       padding: 8px 16px;
-      margin: 10px 0;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .team-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+    }
+    .swatch {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #fff;
       display: inline-block;
     }
-    .room-input {
-      background: #0d1117;
-      border: 2px solid #58a6ff;
-      color: #ffd700;
-      font-family: inherit;
-      font-size: 20px;
-      font-weight: bold;
-      letter-spacing: 4px;
-      text-align: center;
-      text-transform: uppercase;
-      padding: 8px 12px;
-      width: 160px;
-      border-radius: 4px;
-    }
-    #online-hud-badge {
-      display: none;
-      background: #0d1117;
-      border: 1px solid #39ff14;
+    #scoreboard {
+      background: #000;
       color: #39ff14;
+      padding: 4px 14px;
+      border: 2px solid #39ff14;
+      font-size: 18px;
+      text-shadow: 0 0 6px rgba(57, 255, 20, 0.6);
+    }
+    #timer {
+      color: #ffd700;
+      font-size: 16px;
+    }
+    #game-wrap {
+      position: relative;
+      width: 960px;
+      max-width: 98vw;
+      aspect-ratio: 16 / 9;
+      border: 3px solid #30363d;
+      background: #1e5631;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    /* --- SCREENS & OVERLAYS --- */
+    .screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 20, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .screen.hidden { display: none; }
+    h1 {
+      font-size: 38px;
+      color: #ffd700;
+      text-shadow: 3px 3px 0 #b22222;
+      margin-bottom: 6px;
+      letter-spacing: 3px;
+    }
+    .subtitle {
+      color: #79c0ff;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+    .menu-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 320px;
+      max-width: 90vw;
+      margin-bottom: 20px;
+    }
+    .menu-btn {
+      background: #238636;
+      color: #fff;
+      border: 3px solid #3fb950;
+      padding: 12px 20px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: transform 0.1s, background 0.1s;
+    }
+    .menu-btn:hover { background: #2ea043; transform: scale(1.03); }
+    .menu-btn.friends { background: #1f6feb; border-color: #58a6ff; }
+    .menu-btn.online { background: #2ea043; border-color: #39ff14; }
+    .menu-btn.setpiece { background: #8957e5; border-color: #bc8cff; }
+
+    /* --- MOBILE CONTROLS --- */
+    #mobile-controls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 5;
+    }
+    #dpad {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      width: 120px;
+      height: 120px;
+      pointer-events: auto;
+      background: rgba(255,255,255,0.06);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius: 50%;
+      touch-action: none;
+    }
+    #dpad-thumb {
+      position: absolute;
+      top: 35px;
+      left: 35px;
+      width: 50px;
+      height: 50px;
+      background: rgba(255,215,0,0.65);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(0, 0);
+    }
+    #action-pad {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .mob-btn {
+      width: 52px;
+      height: 52px;
+      background: rgba(22, 27, 34, 0.85);
+      border: 3px solid #30363d;
+      border-radius: 50%;
+      color: #fff;
+      font-family: inherit;
+      font-weight: bold;
       font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      touch-action: manipulation;
+    }
+    .mob-btn:active, .mob-btn.active { transform: scale(0.92); background: #30363d; border-color: #ffd700; color: #ffd700; }
+    #btn-shoot { background: rgba(178, 34, 34, 0.85); border-color: #ff4444; }
+    #btn-pass { background: rgba(35, 134, 54, 0.85); border-color: #3fb950; }
+    #btn-sprint { background: rgba(210, 153, 34, 0.85); border-color: #ffd700; }
+    #btn-skill { background: rgba(137, 87, 229, 0.85); border-color: #bc8cff; }
+    #btn-tackle { background: rgba(31, 111, 235, 0.85); border-color: #58a6ff; font-size: 10px; }
+
+    #controls-bar {
+      width: 960px;
+      max-width: 98vw;
+      background: #161b22;
+      border: 3px solid #30363d;
+      border-top: none;
+      padding: 6px 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #8b949e;
     }
   </style>
 </head>
@@ -61,478 +203,345 @@
 
   <div id="hud">
     <div class="team-badge">
-      <span class="swatch" id="home-swatch" style="background:#ffd700;"></span>
-      <span id="home-label">BRA '94</span>
+      <span class="swatch" style="background:#ffd700;"></span>
+      <span id="hud-home-name">BRA '94</span>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <div id="scoreboard">0 - 0</div>
-      <div id="timer">00:00</div>
-      <span id="online-hud-badge">ONLINE • ROOM: -----</span>
+    <div id="scoreboard">0 - 0</div>
+    <div id="timer">00:00</div>
+    <div class="team-badge">
+      <span id="hud-away-name">ITA '94</span>
+      <span class="swatch" style="background:#1f6feb;"></span>
     </div>
-    <div class="hud-controls">
-<!-- ... existing code ... -->
+  </div>
+
+  <div id="game-wrap">
+    <canvas id="pitch" width="960" height="540"></canvas>
+
+    <!-- MOBILE CONTROLS -->
+    <div id="mobile-controls">
+      <div id="dpad"><div id="dpad-thumb"></div></div>
+      <div id="action-pad">
+        <button class="mob-btn" id="btn-skill">SKILL</button>
+        <button class="mob-btn" id="btn-sprint">SPR</button>
+        <button class="mob-btn" id="btn-shoot">SHOT</button>
+        <button class="mob-btn" id="btn-tackle">TACK</button>
+        <button class="mob-btn" id="btn-pass">PASS</button>
+      </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="menu-screen" class="screen">
+      <h1>RETRO SOCCER '94</h1>
+      <div class="subtitle">16-BIT ISOMETRIC ARCADE EDITION</div>
       <div class="menu-grid">
-        <button class="menu-btn primary" onclick="startMode('quick')">QUICK MATCH</button>
-        <button class="menu-btn online" onclick="openOnlineLobby()">ONLINE MULTIPLAYER</button>
-        <button class="menu-btn" onclick="startMode('worldcup')">WORLD CUP '94</button>
-        <button class="menu-btn" onclick="startMode('career')">CAREER MODE</button>
-        <button class="menu-btn friends" onclick="startMode('friends')">FUN WITH FRIENDS (2P)</button>
-        <button class="menu-btn setpiece" onclick="startMode('freekick')">FREE KICK CHALLENGE</button>
-        <button class="menu-btn setpiece" onclick="startMode('penalty')">PENALTY SHOOTOUT</button>
-        <button class="menu-btn" style="grid-column: span 2;" onclick="openTutorial()">HOW TO PLAY / TUTORIAL</button>
-      </div>
-    </div>
-
-    <!-- ONLINE MULTIPLAYER LOBBY -->
-    <div id="online-screen" class="overlay-screen hidden">
-      <h1 style="font-size: 28px; color: #39ff14;">ONLINE MULTIPLAYER</h1>
-      <div class="subtitle" id="online-status-text">PLAY LIVE AGAINST FRIENDS OR WORLDWIDE OPPONENTS</div>
-
-      <div class="online-box" id="online-lobby-actions">
-        <div style="margin-bottom: 12px;">
-          <button class="menu-btn online" style="width: 100%; font-size: 14px;" onclick="quickOnlineMatch()">QUICK ONLINE MATCHMAKING</button>
-        </div>
-        <div style="border-top: 1px solid #30363d; padding-top: 12px; margin-bottom: 12px;">
-          <div style="font-size: 12px; color: #8b949e; margin-bottom: 6px;">HOST A PRIVATE MATCH FOR A FRIEND</div>
-          <button class="menu-btn primary" style="width: 100%;" onclick="createOnlineRoom()">CREATE PRIVATE ROOM</button>
-        </div>
-        <div style="border-top: 1px solid #30363d; padding-top: 12px;">
-          <div style="font-size: 12px; color: #8b949e; margin-bottom: 6px;">ENTER 5-LETTER ROOM CODE TO JOIN</div>
-          <div style="display: flex; justify-content: center; gap: 8px; align-items: center;">
-            <input type="text" id="join-code-input" class="room-input" maxlength="5" placeholder="BRA94" />
-            <button class="menu-btn friends" onclick="joinOnlineRoom()">JOIN</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="online-box hidden" id="online-waiting-box">
-        <div style="font-size: 13px; color: #79c0ff;" id="waiting-role-label">SHARE THIS CODE WITH YOUR FRIEND:</div>
-        <div class="room-code-display" id="active-room-code">-----</div>
-        <div style="margin-bottom: 10px;">
-          <button class="hud-btn" style="font-size: 12px; padding: 6px 14px;" onclick="copyRoomCode()" id="copy-code-btn">COPY ROOM CODE</button>
-        </div>
-        <div style="font-size: 12px; color: #ffd700;" id="waiting-spinner">Waiting for opponent to join...</div>
-      </div>
-
-      <div style="display: flex; gap: 10px;">
-        <button class="menu-btn danger" onclick="leaveOnlineLobby()">BACK TO MENU</button>
+        <button class="menu-btn" onclick="startGame('quick')">QUICK MATCH</button>
+        <button class="menu-btn friends" onclick="startGame('friends')">FUN WITH FRIENDS (2P)</button>
+        <button class="menu-btn setpiece" onclick="startGame('worldcup')">WORLD CUP '94</button>
+        <button class="menu-btn setpiece" onclick="startGame('career')">CAREER MODE</button>
+        <button class="menu-btn setpiece" onclick="startFreeKickChallenge()">FREE KICK CHALLENGE</button>
+        <button class="menu-btn setpiece" onclick="startPenaltyShootout()">PENALTY SHOOTOUT</button>
+        <button class="menu-btn" onclick="openSettings()">SETTINGS</button>
+        <button class="menu-btn" onclick="openTutorial()">HOW TO PLAY / TUTORIAL</button>
       </div>
     </div>
 
     <!-- PAUSE MENU -->
-<!-- ... existing code ... -->
+    <div id="pause-screen" class="screen hidden">
+      <h1>MATCH PAUSED</h1>
+      <div class="menu-grid" style="margin-top: 15px;">
+        <button class="menu-btn" onclick="resumeGame()">RESUME MATCH</button>
+        <button class="menu-btn friends" onclick="openSubsMenu()">SUBSTITUTIONS</button>
+        <button class="menu-btn setpiece" onclick="openSettings()">SETTINGS</button>
+        <button class="menu-btn" onclick="returnToMenu()">QUIT TO MAIN MENU</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div id="settings-screen" class="screen hidden">
+      <h1>SETTINGS</h1>
+      <div style="background:#161b22; border:2px solid #30363d; padding:16px; width:340px; margin-bottom:20px; font-size:14px; text-align:left;">
+        <div style="margin-bottom:12px; display:flex; justify-content:space-between;">
+          <span>AUDIO FX:</span>
+          <button onclick="toggleAudio()" id="audio-toggle" style="background:#238636; border:2px solid #3fb950; color:#fff; padding:2px 8px; cursor:pointer;">ON</button>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>DIFFICULTY:</span>
+          <button onclick="toggleDifficulty()" id="diff-toggle" style="background:#1f6feb; border:2px solid #58a6ff; color:#fff; padding:2px 8px; cursor:pointer;">NORMAL</button>
+        </div>
+      </div>
+      <button class="menu-btn" onclick="closeSettings()">BACK TO MENU</button>
+    </div>
+
+    <!-- TUTORIAL SCREEN -->
+    <div id="tutorial-screen" class="screen hidden">
+      <h1>HOW TO PLAY</h1>
+      <div style="background:#161b22; border:2px solid #30363d; padding:16px; width:440px; max-width:90vw; margin-bottom:20px; font-size:12px; text-align:left; line-height:1.5;">
+        <p style="margin-bottom:8px;"><strong style="color:#ffd700;">1. AIMING &amp; SHOOTING:</strong> Watch the glowing yellow aiming arrow in front of your player! Tap SPACE / SHOT for a fast low shot, or HOLD to charge a lofted power strike.</p>
+        <p style="margin-bottom:8px;"><strong style="color:#ffd700;">2. PASSING &amp; TACKLING:</strong> Press X / PASS to pass toward the teammate in your aiming direction. Press C / TACK when defending to switch player or slide tackle.</p>
+        <p style="margin-bottom:8px;"><strong style="color:#ffd700;">3. SKILL MOVES:</strong> Press Z / E / Q or tap SKILL while dribbling to perform Step-Overs, 360 Roulette, or Rainbow Flicks over defenders!</p>
+        <p><strong style="color:#ffd700;">4. STAMINA &amp; SUBS:</strong> Holding SHIFT / SPR drains your stamina but gives you extra speed. Open SUBS or PAUSE to bring on fresh bench players!</p>
+      </div>
+      <button class="menu-btn" onclick="closeTutorial()">BACK TO MENU</button>
+    </div>
+
+    <!-- SUBSTITUTIONS SCREEN -->
+    <div id="subs-screen" class="screen hidden">
+      <h1>SUBSTITUTIONS BENCH</h1>
+      <div id="subs-list" style="background:#161b22; border:2px solid #30363d; padding:12px; width:360px; max-height:220px; overflow-y:auto; margin-bottom:16px; font-size:13px; text-align:left;">
+        <!-- Populated dynamically -->
+      </div>
+      <button class="menu-btn" onclick="closeSubsMenu()">RESUME MATCH</button>
+    </div>
+  </div>
+
   <div id="controls-bar">
     <span>TIP: Watch the yellow aiming arrow! Hold SPACE/SHOT to loft, Z/SKILL for tricks.</span>
     <span>90-SECOND MATCH (45s HALVES)</span>
   </div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+<script>
 (() => {
   const canvas = document.getElementById('pitch');
-// ... existing code ... -->
-  const timerEl = document.getElementById('timer');
-  const staminaHud = document.getElementById('stamina-hud');
+  const ctx = canvas.getContext('2d');
   const mobileControls = document.getElementById('mobile-controls');
-  const onlineHudBadge = document.getElementById('online-hud-badge');
+  const scoreEl = document.getElementById('scoreboard');
+  const timerEl = document.getElementById('timer');
 
-  // --- FIREBASE CLOUD MULTIPLAYER SETUP ---
-  let db = null;
-  let auth = null;
-  let currentUser = null;
-  const appId = typeof __app_id !== 'undefined' ? __app_id : 'retro-soccer-94';
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  if (isTouchDevice) mobileControls.style.display = 'block';
 
-  async function initCloudBackend() {
-    if (db && currentUser) return true;
-    try {
-      if (typeof __firebase_config === 'undefined') return false;
-      const firebaseConfig = JSON.parse(__firebase_config);
-      const app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-        const cred = await signInWithCustomToken(auth, __initial_auth_token);
-        currentUser = cred.user;
-      } else {
-        const cred = await signInAnonymously(auth);
-        currentUser = cred.user;
+  // --- AUDIO SYNTH ---
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let audioEnabled = true;
+
+  function playTone(freq, type, duration, vol = 0.12) {
+    if (!audioEnabled || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function sfxKick() { playTone(140, 'triangle', 0.12, 0.2); }
+  function sfxPass() { playTone(210, 'sine', 0.09, 0.15); }
+  function sfxTackle() { playTone(95, 'sawtooth', 0.18, 0.16); }
+  function sfxWhistle() {
+    playTone(2800, 'square', 0.14, 0.08);
+    setTimeout(() => playTone(2800, 'square', 0.28, 0.08), 160);
+  }
+  function sfxGoal() {
+    [523, 659, 784, 1046].forEach((n, i) => {
+      setTimeout(() => playTone(n, 'square', 0.22, 0.14), i * 110);
+    });
+  }
+
+  // --- STADIUM & CROWD ---
+  const spectators = [];
+  const floatingTexts = [];
+  const skillParticles = [];
+
+  function buildStadiumCrowd() {
+    spectators.length = 0;
+    const homeCols = ['#ffd700', '#ffea00', '#1f6feb'];
+    const awayCols = ['#1f6feb', '#58a6ff', '#ffffff'];
+    const neutralCols = ['#f0f6fc', '#ff4444', '#39ff14', '#08ffc8', '#8957e5'];
+
+    for (let tier = 0; tier < 6; tier++) {
+      const distOut = 70 + tier * 24;
+      const elev = 12 + tier * 10;
+      // North & South Stands
+      for (let x = -50; x < PITCH_W + 50; x += 18) {
+        spectators.push({ x, y: -distOut, z: elev, col: neutralCols[Math.floor(Math.random()*neutralCols.length)], phase: Math.random()*Math.PI*2 });
+        spectators.push({ x, y: PITCH_H + distOut, z: elev, col: neutralCols[Math.floor(Math.random()*neutralCols.length)], phase: Math.random()*Math.PI*2 });
       }
-      return true;
-    } catch (err) {
-      console.warn('Online sync initialization error:', err);
-      return false;
-    }
-  }
-
-  const online = {
-    active: false,
-    role: null, // 'host' (Home BRA '94) or 'guest' (Away ITA '94)
-    roomCode: '',
-    unsubRoom: null,
-    unsubGuestInput: null,
-    syncAccum: 0,
-    guestInputAccum: 0,
-    lastEventSeq: 0,
-    eventSeq: 0,
-    lastEventText: '',
-    guestRemoteInput: { x: 0, y: 0, sprint: false },
-    targetPlayers: null,
-    targetBall: null
-  };
-
-  function generateRoomCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    return code;
-  }
-
-  function getRoomsCollection() {
-    return collection(db, 'artifacts', appId, 'public', 'data', 'soccer94_rooms');
-  }
-
-  function getRoomDoc(code) {
-    return doc(db, 'artifacts', appId, 'public', 'data', 'soccer94_rooms', code);
-  }
-
-  function getGuestInputDoc(code) {
-    return doc(db, 'artifacts', appId, 'public', 'data', 'soccer94_inputs', code);
-  }
-
-  function cleanupOnlineListeners() {
-    if (online.unsubRoom) { online.unsubRoom(); online.unsubRoom = null; }
-    if (online.unsubGuestInput) { online.unsubGuestInput(); online.unsubGuestInput = null; }
-    online.active = false;
-    online.role = null;
-    online.roomCode = '';
-    online.targetPlayers = null;
-    online.targetBall = null;
-    onlineHudBadge.style.display = 'none';
-  }
-
-  window.openOnlineLobby = async () => {
-    document.getElementById('menu-screen').classList.add('hidden');
-    document.getElementById('online-screen').classList.remove('hidden');
-    document.getElementById('online-lobby-actions').classList.remove('hidden');
-    document.getElementById('online-waiting-box').classList.add('hidden');
-    document.getElementById('online-status-text').textContent = 'CONNECTING TO MATCHMAKING SERVER...';
-
-    const ok = await initCloudBackend();
-    if (!ok) {
-      document.getElementById('online-status-text').textContent = 'ONLINE SERVER UNAVAILABLE IN OFFLINE PREVIEW.';
-      return;
-    }
-    document.getElementById('online-status-text').textContent = 'CONNECTED! CREATE OR JOIN A ROOM BELOW';
-  };
-
-  window.leaveOnlineLobby = async () => {
-    if (online.roomCode && online.role === 'host' && db && currentUser) {
-      try { await deleteDoc(getRoomDoc(online.roomCode)); } catch (e) {}
-    }
-    cleanupOnlineListeners();
-    document.getElementById('online-screen').classList.add('hidden');
-    document.getElementById('menu-screen').classList.remove('hidden');
-  };
-
-  window.copyRoomCode = () => {
-    if (!online.roomCode) return;
-    const tmp = document.createElement('textarea');
-    tmp.value = online.roomCode;
-    document.body.appendChild(tmp);
-    tmp.select();
-    document.execCommand('copy');
-    document.body.removeChild(tmp);
-    const btn = document.getElementById('copy-code-btn');
-    btn.textContent = 'COPIED!';
-    setTimeout(() => { btn.textContent = 'COPY ROOM CODE'; }, 1500);
-  };
-
-  window.quickOnlineMatch = async () => {
-    const ok = await initCloudBackend();
-    if (!ok || !currentUser) return;
-    document.getElementById('online-status-text').textContent = 'SEARCHING FOR OPEN MATCHES...';
-    try {
-      const snap = await getDocs(getRoomsCollection());
-      const now = Date.now();
-      let openCode = null;
-      snap.forEach(d => {
-        const data = d.data();
-        if (data.status === 'waiting' && data.hostId !== currentUser.uid && (now - (data.updatedAt || 0)) < 120000) {
-          openCode = d.id;
-        }
-      });
-      if (openCode) {
-        document.getElementById('join-code-input').value = openCode;
-        await window.joinOnlineRoom();
-      } else {
-        await window.createOnlineRoom(true);
+      // East & West Behind-Goal Stands
+      for (let y = -40; y < PITCH_H + 40; y += 18) {
+        spectators.push({ x: -distOut, y, z: elev, col: homeCols[Math.floor(Math.random()*homeCols.length)], phase: Math.random()*Math.PI*2 });
+        spectators.push({ x: PITCH_W + distOut, y, z: elev, col: awayCols[Math.floor(Math.random()*awayCols.length)], phase: Math.random()*Math.PI*2 });
       }
-    } catch (err) {
-      console.error(err);
-      await window.createOnlineRoom(true);
     }
+  }
+  buildStadiumCrowd();
+
+  // --- PITCH & WORLD ---
+  const PITCH_W = 1200;
+  const PITCH_H = 760;
+  const GOAL_W = 150;
+  const GOAL_DEPTH = 45;
+  const GOAL_HEIGHT = 48;
+
+  const camera = { x: PITCH_W / 2, y: PITCH_H / 2 };
+
+  function worldToScreen(wx, wy, wz = 0) {
+    const dx = wx - camera.x;
+    const dy = wy - camera.y;
+    const isoX = (dx - dy) * 0.72 + canvas.width / 2;
+    const isoY = (dx + dy) * 0.38 + canvas.height / 2 - wz;
+    return { x: isoX, y: isoY };
+  }
+
+  // --- GAME STATE ---
+  const state = {
+    running: false,
+    paused: false,
+    mode: 'quick', // quick, friends, worldcup, career, freekick, penalty
+    matchTime: 0,
+    scoreHome: 0,
+    scoreAway: 0,
+    shotCharge: 0,
+    charging: false,
+    tackleCooldown: 0,
+    difficulty: 'normal'
   };
 
-  window.createOnlineRoom = async (isPublic = false) => {
-    const ok = await initCloudBackend();
-    if (!ok || !currentUser) return;
+  const input = { x: 0, y: 0 };
+  const keys = {};
 
-    const code = generateRoomCode();
-    online.active = true;
-    online.role = 'host';
-    online.roomCode = code;
-    online.eventSeq = 0;
-    online.lastEventSeq = 0;
-
-    document.getElementById('online-lobby-actions').classList.add('hidden');
-    document.getElementById('online-waiting-box').classList.remove('hidden');
-    document.getElementById('active-room-code').textContent = code;
-    document.getElementById('waiting-role-label').textContent = isPublic
-      ? 'MATCHMAKING ROOM OPEN! SHARE CODE OR WAIT:'
-      : 'SHARE THIS ROOM CODE WITH YOUR FRIEND:';
-    document.getElementById('waiting-spinner').textContent = 'Waiting for opponent to connect...';
-
-    try {
-      await setDoc(getRoomDoc(code), {
-        hostId: currentUser.uid,
-        guestId: null,
-        status: 'waiting',
-        isPublic: !!isPublic,
-        updatedAt: Date.now(),
-        snapshot: null
-      });
-
-      await setDoc(getGuestInputDoc(code), {
-        x: 0,
-        y: 0,
-        sprint: false,
-        actionSeq: 0,
-        actionType: '',
-        actionCharge: 0.5
-      });
-
-      // Listen for Guest joining
-      online.unsubRoom = onSnapshot(getRoomDoc(code), (docSnap) => {
-        if (!docSnap.exists()) return;
-        const data = docSnap.data();
-        if (data.status === 'playing' && !state.running) {
-          startOnlineMatch('host', code);
-        }
-      }, (err) => console.error('Room listener error:', err));
-
-      // Listen for Guest live inputs
-      let lastProcessedActionSeq = 0;
-      online.unsubGuestInput = onSnapshot(getGuestInputDoc(code), (inSnap) => {
-        if (!inSnap.exists()) return;
-        const inp = inSnap.data();
-        online.guestRemoteInput.x = inp.x || 0;
-        online.guestRemoteInput.y = inp.y || 0;
-        online.guestRemoteInput.sprint = !!inp.sprint;
-
-        if (inp.actionSeq && inp.actionSeq > lastProcessedActionSeq && state.running) {
-          lastProcessedActionSeq = inp.actionSeq;
-          if (inp.actionType === 'shoot') handleShoot(inp.actionCharge || 0.5, 'away');
-          else if (inp.actionType === 'pass') handlePass('away');
-          else if (inp.actionType === 'tackle') handleSwitchOrTackle('away');
-          else if (inp.actionType === 'skill') handleSkillMove('away');
-        }
-      }, (err) => console.error('Guest input listener error:', err));
-
-    } catch (err) {
-      document.getElementById('online-status-text').textContent = 'FAILED TO CREATE ROOM. TRY AGAIN.';
-    }
+  const ball = {
+    x: PITCH_W / 2,
+    y: PITCH_H / 2,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    radius: 7,
+    owner: null,
+    lastTouchTeam: 'home',
+    ignorePlayer: null,
+    kickCooldown: 0
   };
 
-  window.joinOnlineRoom = async () => {
-    const ok = await initCloudBackend();
-    if (!ok || !currentUser) return;
+  const players = [];
+  const benchHome = [];
+  const benchAway = [];
+  let controlledPlayer = null;
+  let controlledPlayer2 = null;
 
-    const rawCode = document.getElementById('join-code-input').value.trim().toUpperCase();
-    if (rawCode.length !== 5) {
-      document.getElementById('online-status-text').textContent = 'PLEASE ENTER A VALID 5-CHARACTER ROOM CODE.';
-      return;
-    }
+  const HOME_NAMES = ['Bebeto', 'Romario', 'Dunga', 'Mazinho', 'Taffarel', 'Aldair'];
+  const AWAY_NAMES = ['Baggio', 'Maldini', 'Baresi', 'Pagliuca', 'Donadoni', 'Signori'];
 
-    document.getElementById('online-status-text').textContent = `JOINING ROOM ${rawCode}...`;
-    try {
-      const roomRef = getRoomDoc(rawCode);
-      const snap = await getDoc(roomRef);
-      if (!snap.exists()) {
-        document.getElementById('online-status-text').textContent = `ROOM "${rawCode}" NOT FOUND!`;
-        return;
-      }
-      const data = snap.data();
-      if (data.status !== 'waiting') {
-        document.getElementById('online-status-text').textContent = `ROOM "${rawCode}" IS ALREADY FULL!`;
-        return;
-      }
+  const HOME_FORMATION = [
+    { role: 'GK', fx: 0.04, fy: 0.50 },
+    { role: 'DEF', fx: 0.24, fy: 0.26 },
+    { role: 'DEF', fx: 0.24, fy: 0.74 },
+    { role: 'MID', fx: 0.44, fy: 0.32 },
+    { role: 'MID', fx: 0.44, fy: 0.68 },
+    { role: 'FWD', fx: 0.54, fy: 0.50 }
+  ];
 
-      online.active = true;
-      online.role = 'guest';
-      online.roomCode = rawCode;
-      online.eventSeq = 0;
-      online.lastEventSeq = 0;
+  const AWAY_FORMATION = [
+    { role: 'GK', fx: 0.96, fy: 0.50 },
+    { role: 'DEF', fx: 0.76, fy: 0.26 },
+    { role: 'DEF', fx: 0.76, fy: 0.74 },
+    { role: 'MID', fx: 0.58, fy: 0.30 },
+    { role: 'MID', fx: 0.58, fy: 0.70 },
+    { role: 'FWD', fx: 0.48, fy: 0.50 }
+  ];
 
-      await updateDoc(roomRef, {
-        guestId: currentUser.uid,
-        status: 'playing',
-        updatedAt: Date.now()
+  function createTeams() {
+    players.length = 0;
+    benchHome.length = 0;
+    benchAway.length = 0;
+
+    HOME_FORMATION.forEach((slot, idx) => {
+      players.push({
+        id: `H${idx}`,
+        name: HOME_NAMES[idx],
+        team: 'home',
+        role: slot.role,
+        homeX: slot.fx * PITCH_W,
+        homeY: slot.fy * PITCH_H,
+        x: slot.fx * PITCH_W,
+        y: slot.fy * PITCH_H,
+        vx: 0, vy: 0,
+        facing: 0,
+        stamina: 100,
+        slideTimer: 0,
+        stunTimer: 0,
+        skillTimer: 0,
+        skillType: 0,
+        animFrame: 0
       });
+    });
 
-      startOnlineMatch('guest', rawCode);
+    // Add bench subs
+    benchHome.push({ id: 'HS1', name: 'Ronaldo', team: 'home', role: 'FWD', stamina: 100 });
+    benchHome.push({ id: 'HS2', name: 'Cafu', team: 'home', role: 'DEF', stamina: 100 });
 
-      // Subscribe to Host's authoritative match state snapshots
-      online.unsubRoom = onSnapshot(roomRef, (docSnap) => {
-        if (!docSnap.exists()) {
-          if (state.running) {
-            showBanner('HOST DISCONNECTED!', 2.5);
-            setTimeout(() => goHome(), 2500);
-          }
-          return;
-        }
-        const roomData = docSnap.data();
-        if (roomData.snapshot) {
-          applyHostSnapshot(roomData.snapshot);
-        }
-      }, (err) => console.error('Guest room sync error:', err));
-
-    } catch (err) {
-      console.error(err);
-      document.getElementById('online-status-text').textContent = 'ERROR JOINING ROOM. CHECK CODE.';
-    }
-  };
-
-  function startOnlineMatch(role, code) {
-    if (!audioCtx) audioCtx = new AudioCtx();
-    state.mode = 'online';
-    state.scoreHome = 0;
-    state.scoreAway = 0;
-    state.matchTime = 0;
-    state.paused = false;
-    state.celebrationTimer = 0;
-    state.bannerTimer = 0;
-    state.squadLevel = 1;
-
-    document.getElementById('home-label').textContent = role === 'host' ? "BRA '94 (YOU)" : "BRA '94 (HOST)";
-    document.getElementById('away-label').textContent = role === 'guest' ? "ITA '94 (YOU)" : "ITA '94 (GUEST)";
-    onlineHudBadge.style.display = 'inline-block';
-    onlineHudBadge.textContent = `ONLINE • ${code} (${role === 'host' ? 'HOME' : 'AWAY'})`;
-
-    createTeams();
-    resetPositions('home');
-
-    document.querySelectorAll('.overlay-screen').forEach(s => s.classList.add('hidden'));
-    scoreEl.textContent = '0 - 0';
-    timerEl.textContent = '00:00';
-    state.running = true;
-    sfxWhistle();
-    startCrowdAmbience();
-    showBanner(role === 'host' ? 'ONLINE MATCH! YOU ARE BRAZIL (YELLOW)' : 'ONLINE MATCH! YOU ARE ITALY (BLUE)', 2.4);
-  }
-
-  async function sendGuestAction(actionType, actionCharge = 0.5) {
-    if (!online.active || online.role !== 'guest' || !db || !currentUser) return;
-    online.eventSeq++;
-    try {
-      await setDoc(getGuestInputDoc(online.roomCode), {
-        x: Math.round((input.x || ((keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0))) * 100) / 100,
-        y: Math.round((input.y || ((keys['ArrowDown'] || keys['KeyS'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0))) * 100) / 100,
-        sprint: !!(keys['ShiftLeft'] || keys['ShiftRight']),
-        actionSeq: online.eventSeq,
-        actionType,
-        actionCharge
+    AWAY_FORMATION.forEach((slot, idx) => {
+      players.push({
+        id: `A${idx}`,
+        name: AWAY_NAMES[idx],
+        team: 'away',
+        role: slot.role,
+        homeX: slot.fx * PITCH_W,
+        homeY: slot.fy * PITCH_H,
+        x: slot.fx * PITCH_W,
+        y: slot.fy * PITCH_H,
+        vx: 0, vy: 0,
+        facing: Math.PI,
+        stamina: 100,
+        slideTimer: 0,
+        stunTimer: 0,
+        skillTimer: 0,
+        skillType: 0,
+        animFrame: 0
       });
-    } catch (e) {}
+    });
+
+    benchAway.push({ id: 'AS1', name: 'Zola', team: 'away', role: 'FWD', stamina: 100 });
+    benchAway.push({ id: 'AS2', name: 'Costacurta', team: 'away', role: 'DEF', stamina: 100 });
+
+    controlledPlayer = players.find(p => p.team === 'home' && p.role === 'FWD');
+    controlledPlayer2 = players.find(p => p.team === 'away' && p.role === 'FWD');
   }
 
-  function applyHostSnapshot(snap) {
-    state.scoreHome = snap.sh;
-    state.scoreAway = snap.sa;
-    state.matchTime = snap.t;
-    scoreEl.textContent = `${state.scoreHome} - ${state.scoreAway}`;
-    const mins = Math.min(90, Math.floor(state.matchTime));
-    const secs = Math.floor((state.matchTime % 1) * 60);
-    timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  function resetPositions(kickoffTeam = 'home') {
+    ball.x = PITCH_W / 2;
+    ball.y = PITCH_H / 2;
+    ball.z = 0;
+    ball.vx = 0; ball.vy = 0; ball.vz = 0;
+    ball.owner = null;
+    ball.ignorePlayer = null;
 
-    if (snap.evSeq && snap.evSeq > online.lastEventSeq) {
-      online.lastEventSeq = snap.evSeq;
-      if (snap.evTxt) showBanner(snap.evTxt, 1.8);
-      if (snap.evTxt && snap.evTxt.includes('GOAL')) sfxGoal();
-      else if (snap.evTxt) sfxWhistle();
-    }
-
-    online.targetBall = { x: snap.bx, y: snap.by, z: snap.bz, ownerIdx: snap.bo };
-    if (snap.bo >= 0 && players[snap.bo]) {
-      ball.owner = players[snap.bo];
-      if (ball.owner.team === 'away' && ball.owner.role !== 'GK') {
-        controlledPlayer2 = ball.owner;
+    players.forEach(p => {
+      p.x = p.homeX;
+      p.y = p.homeY;
+      if (p.team !== kickoffTeam && p.role === 'FWD') {
+        p.x += (p.team === 'home' ? -90 : 90);
       }
-    } else {
-      ball.owner = null;
-    }
+      p.vx = 0; p.vy = 0;
+      p.slideTimer = 0; p.stunTimer = 0;
+    });
 
-    if (Array.isArray(snap.p)) {
-      online.targetPlayers = snap.p;
-      snap.p.forEach((pd, idx) => {
-        if (!players[idx]) return;
-        players[idx].stamina = pd.st;
-        players[idx].facing = pd.f;
-        players[idx].slideTimer = pd.sl ? 0.2 : 0;
-        players[idx].skillTimer = pd.sk ? 0.2 : 0;
-      });
-    }
+    controlledPlayer = players.find(p => p.team === 'home' && p.role === 'FWD');
   }
 
-  // --- TOUCH / MOBILE DETECTION ---
-// ... existing code ...
-  function showBanner(text, duration = 1.8) {
-    state.pausedBanner = text;
-    state.bannerTimer = duration;
-    if (online.active && online.role === 'host') {
-      online.eventSeq++;
-      online.lastEventText = text;
-    }
-  }
-
-  // --- KEYBOARD & 2-PLAYER LISTENERS ---
+  // --- INPUT LISTENERS ---
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
-    if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (state.running) togglePause();
-      return;
-    }
     if (!state.running || state.paused) return;
 
-    // Guest in Online Mode routes actions to Host
-    if (online.active && online.role === 'guest') {
-      if (e.code === 'Space' && !state.charging) {
-        state.charging = true;
-        state.shotCharge = 0.35;
-      }
-      if (e.code === 'KeyX' || e.code === 'KeyJ') sendGuestAction('pass');
-      if (e.code === 'KeyC' || e.code === 'KeyK') sendGuestAction('tackle');
-      if (e.code === 'KeyZ' || e.code === 'KeyE' || e.code === 'KeyQ') sendGuestAction('skill');
-      return;
-    }
-
-    // Player 1 Shoot Charge
     if (e.code === 'Space' && !state.charging) {
       state.charging = true;
-      state.shotCharge = 0.35;
+      state.shotCharge = 0.25;
     }
     if (e.code === 'KeyX' || e.code === 'KeyJ') handlePass('home');
     if (e.code === 'KeyC' || e.code === 'KeyK') handleSwitchOrTackle('home');
-    if (e.code === 'KeyZ' || e.code === 'KeyE' || e.code === 'KeyQ') handleSkillMove('home');
+    if (e.code === 'KeyZ' || e.code === 'KeyE' || e.code === 'KeyQ') handleSkillMove(controlledPlayer);
 
-    // Player 2 (Fun with Friends) Actions
     if (state.mode === 'friends') {
-      if (e.code === 'Enter') handleShoot(0.55, 'away');
+      if (e.code === 'Enter') handleShoot('away', 0.5);
       if (e.code === 'KeyM') handlePass('away');
       if (e.code === 'KeyN') handleSwitchOrTackle('away');
-      if (e.code === 'KeyB') handleSkillMove('away');
+      if (e.code === 'KeyB') handleSkillMove(controlledPlayer2);
     }
   });
 
@@ -540,299 +549,247 @@ import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, co
     keys[e.code] = false;
     if (e.code === 'Space' && state.charging) {
       state.charging = false;
-      if (online.active && online.role === 'guest') {
-        sendGuestAction('shoot', state.shotCharge);
-      } else {
-        handleShoot(state.shotCharge, 'home');
-      }
+      handleShoot('home', state.shotCharge);
       state.shotCharge = 0;
     }
   });
 
-  // --- MOBILE VIRTUAL JOYSTICK & BUTTONS ---
-// ... existing code ...
-  function bindTouchAction(el, downFn, upFn) {
-    el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('active'); downFn(); }, { passive: false });
-    el.addEventListener('touchend', e => { e.preventDefault(); el.classList.remove('active'); if (upFn) upFn(); }, { passive: false });
-    el.addEventListener('mousedown', e => { e.preventDefault(); el.classList.add('active'); downFn(); });
-    el.addEventListener('mouseup', e => { e.preventDefault(); el.classList.remove('active'); if (upFn) upFn(); });
+  // --- MOBILE TOUCH CONTROLS ---
+  const dpad = document.getElementById('dpad');
+  const dpadThumb = document.getElementById('dpad-thumb');
+  let dpadTouchId = null;
+  const dpadCenter = { x: 0, y: 0 };
+
+  dpad.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const touch = e.changedTouches[0];
+    dpadTouchId = touch.identifier;
+    const rect = dpad.getBoundingClientRect();
+    dpadCenter.x = rect.left + rect.width / 2;
+    dpadCenter.y = rect.top + rect.height / 2;
+    updateDpadVector(touch.clientX, touch.clientY);
+  }, { passive: false });
+
+  dpad.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      if (touch.identifier === dpadTouchId) updateDpadVector(touch.clientX, touch.clientY);
+    }
+  }, { passive: false });
+
+  function endDpad(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === dpadTouchId) {
+        dpadTouchId = null;
+        input.x = 0; input.y = 0;
+        dpadThumb.style.transform = `translate(0px, 0px)`;
+      }
+    }
+  }
+  dpad.addEventListener('touchend', endDpad);
+  dpad.addEventListener('touchcancel', endDpad);
+
+  function updateDpadVector(clientX, clientY) {
+    const dx = clientX - dpadCenter.x;
+    const dy = clientY - dpadCenter.y;
+    const dist = Math.hypot(dx, dy);
+    const maxR = 40;
+    const clamped = Math.min(dist, maxR);
+    const angle = Math.atan2(dy, dx);
+    dpadThumb.style.transform = `translate(${Math.cos(angle)*clamped}px, ${Math.sin(angle)*clamped}px)`;
+    input.x = dx / maxR;
+    input.y = dy / maxR;
+    const len = Math.hypot(input.x, input.y);
+    if (len > 1) { input.x /= len; input.y /= len; }
   }
 
-  bindTouchAction(mobPass, () => {
-    if (online.active && online.role === 'guest') sendGuestAction('pass');
-    else handlePass('home');
-  });
-  bindTouchAction(mobTackle, () => {
-    if (online.active && online.role === 'guest') sendGuestAction('tackle');
-    else handleSwitchOrTackle('home');
-  });
-  bindTouchAction(mobSkill, () => {
-    if (online.active && online.role === 'guest') sendGuestAction('skill');
-    else handleSkillMove('home');
-  });
-  bindTouchAction(mobSprint, () => { keys['ShiftLeft'] = true; }, () => { keys['ShiftLeft'] = false; });
-  bindTouchAction(mobShoot,
-    () => { if (!state.charging) { state.charging = true; state.shotCharge = 0.35; } },
-    () => {
-      if (state.charging) {
-        state.charging = false;
-        if (online.active && online.role === 'guest') sendGuestAction('shoot', state.shotCharge);
-        else handleShoot(state.shotCharge, 'home');
-        state.shotCharge = 0;
-      }
-    }
-  );
+  const btnShoot = document.getElementById('btn-shoot');
+  const btnPass = document.getElementById('btn-pass');
+  const btnTackle = document.getElementById('btn-tackle');
+  const btnSprint = document.getElementById('btn-sprint');
+  const btnSkill = document.getElementById('btn-skill');
 
-  // --- GAME MODES & MENUS ---
-// ... existing code ...
-  window.goHome = async () => {
-    if (online.active) {
-      if (online.role === 'host' && online.roomCode && db && currentUser) {
-        try { await deleteDoc(getRoomDoc(online.roomCode)); } catch (e) {}
-      }
-      cleanupOnlineListeners();
-    }
-    state.running = false;
-    state.paused = false;
-    stopCrowdAmbience();
-    document.getElementById('pause-screen').classList.add('hidden');
-    document.getElementById('subs-screen').classList.add('hidden');
-    document.getElementById('settings-screen').classList.add('hidden');
-    document.getElementById('online-screen').classList.add('hidden');
-    document.getElementById('menu-screen').classList.remove('hidden');
-  };
+  btnPass.addEventListener('touchstart', e => { e.preventDefault(); handlePass('home'); btnPass.classList.add('active'); });
+  btnPass.addEventListener('touchend', e => { e.preventDefault(); btnPass.classList.remove('active'); });
+  btnTackle.addEventListener('touchstart', e => { e.preventDefault(); handleSwitchOrTackle('home'); btnTackle.classList.add('active'); });
+  btnTackle.addEventListener('touchend', e => { e.preventDefault(); btnTackle.classList.remove('active'); });
+  btnSkill.addEventListener('touchstart', e => { e.preventDefault(); handleSkillMove(controlledPlayer); btnSkill.classList.add('active'); });
+  btnSkill.addEventListener('touchend', e => { e.preventDefault(); btnSkill.classList.remove('active'); });
 
-  // --- SUBSTITUTIONS BENCH ---
-// ... existing code ...
-    if (state.matchTime >= 90 && (state.mode === 'quick' || state.mode === 'worldcup' || state.mode === 'career' || state.mode === 'friends' || state.mode === 'online')) {
-      endMatch();
+  btnSprint.addEventListener('touchstart', e => { e.preventDefault(); keys['ShiftLeft'] = true; btnSprint.classList.add('active'); });
+  btnSprint.addEventListener('touchend', e => { e.preventDefault(); keys['ShiftLeft'] = false; btnSprint.classList.remove('active'); });
+
+  btnShoot.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (!state.charging) { state.charging = true; state.shotCharge = 0.25; }
+    btnShoot.classList.add('active');
+  });
+  btnShoot.addEventListener('touchend', e => {
+    e.preventDefault();
+    if (state.charging) { state.charging = false; handleShoot('home', state.shotCharge); state.shotCharge = 0; }
+    btnShoot.classList.remove('active');
+  });
+
+  // --- ACTIONS & SKILLS ---
+  function switchToNearestPlayer(team) {
+    let best = null;
+    let bestDist = Infinity;
+    players.forEach(p => {
+      if (p.team !== team || p.role === 'GK') return;
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (d < bestDist) { bestDist = d; best = p; }
+    });
+    if (team === 'home' && best) controlledPlayer = best;
+    if (team === 'away' && best) controlledPlayer2 = best;
+  }
+
+  function handleSwitchOrTackle(team) {
+    const cp = team === 'home' ? controlledPlayer : controlledPlayer2;
+    if (!cp) return;
+    if (ball.owner && ball.owner.team === team) return;
+
+    const distToBall = Math.hypot(cp.x - ball.x, cp.y - ball.y);
+    if (distToBall < 95 && cp.slideTimer <= 0 && state.tackleCooldown <= 0) {
+      cp.slideTimer = 0.34;
+      state.tackleCooldown = 0.65;
+      const angle = Math.atan2(ball.y - cp.y, ball.x - cp.x);
+      cp.facing = angle;
+      cp.vx = Math.cos(angle) * 390;
+      cp.vy = Math.sin(angle) * 390;
+      sfxTackle();
+    } else {
+      switchToNearestPlayer(team);
+    }
+  }
+
+  function handlePass(team) {
+    const cp = team === 'home' ? controlledPlayer : controlledPlayer2;
+    if (ball.owner !== cp) { switchToNearestPlayer(team); return; }
+
+    let target = null;
+    let bestScore = -Infinity;
+    const fx = Math.cos(cp.facing);
+    const fy = Math.sin(cp.facing);
+
+    players.forEach(p => {
+      if (p.team !== team || p === cp) return;
+      const dx = p.x - cp.x;
+      const dy = p.y - cp.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 40 || dist > 650) return;
+      const dot = (dx / dist) * fx + (dy / dist) * fy;
+      const score = dot * 300 - dist * 0.25;
+      if (score > bestScore) { bestScore = score; target = p; }
+    });
+
+    ball.owner = null;
+    ball.lastTouchTeam = team;
+    ball.ignorePlayer = cp;
+    ball.kickCooldown = 0.25;
+
+    const passAngle = target ? Math.atan2(target.y - ball.y, target.x - ball.x) : cp.facing;
+    const power = target ? Math.min(560, Math.max(320, Math.hypot(target.x - ball.x, target.y - ball.y) * 1.15)) : 420;
+
+    ball.x += Math.cos(passAngle) * 26;
+    ball.y += Math.sin(passAngle) * 26;
+    ball.vx = Math.cos(passAngle) * power;
+    ball.vy = Math.sin(passAngle) * power;
+    ball.vz = 45;
+    sfxPass();
+
+    if (target && target.role !== 'GK') {
+      if (team === 'home') controlledPlayer = target;
+      else controlledPlayer2 = target;
+    }
+  }
+
+  function handleShoot(team, charge) {
+    const cp = team === 'home' ? controlledPlayer : controlledPlayer2;
+    if (ball.owner !== cp) return;
+
+    ball.owner = null;
+    ball.lastTouchTeam = team;
+    ball.ignorePlayer = cp;
+    ball.kickCooldown = 0.3;
+
+    const targetGoalX = team === 'home' ? PITCH_W : 0;
+    const goalCenterY = PITCH_H / 2 + Math.sin(cp.facing) * 62;
+    const angle = Math.atan2(goalCenterY - ball.y, targetGoalX - ball.x);
+    const speed = 540 + charge * 360;
+
+    ball.x += Math.cos(angle) * 28;
+    ball.y += Math.sin(angle) * 28;
+    ball.vx = Math.cos(angle) * speed;
+    ball.vy = Math.sin(angle) * speed;
+    ball.vz = 90 + charge * 220;
+    sfxKick();
+  }
+
+  function handleSkillMove(cp) {
+    if (!cp || cp.skillTimer > 0) return;
+    cp.skillTimer = 0.55;
+    cp.skillType = Math.floor(Math.random() * 3); // 0: Rainbow, 1: Roulette, 2: Stepover
+    sfxPass();
+
+    // Brief stun nearby defenders
+    players.forEach(p => {
+      if (p.team !== cp.team && Math.hypot(p.x - cp.x, p.y - cp.y) < 55) {
+        p.stunTimer = 0.45;
+      }
+    });
+  }
+
+  // --- GAME LOOP ---
+  function update(dt) {
+    if (!state.running || state.paused) return;
+
+    state.matchTime += dt;
+    const mins = Math.min(90, Math.floor(state.matchTime));
+    const secs = Math.floor((state.matchTime % 1) * 60);
+    timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    if (state.matchTime >= 90) {
+      state.running = false;
+      sfxWhistle();
+      alert(`FULL TIME! Score: BRA ${state.scoreHome} - ${state.scoreAway} ITA`);
+      returnToMenu();
       return;
     }
 
-    // ONLINE GUEST CLIENT: Stream inputs to Host & smoothly interpolate synced state
-    if (online.active && online.role === 'guest') {
-      if (state.charging) state.shotCharge = Math.min(1, state.shotCharge + dt * 1.35);
-
-      online.guestInputAccum += dt;
-      if (online.guestInputAccum >= 0.06 && db && currentUser) {
-        online.guestInputAccum = 0;
-        const gx = input.x !== 0 ? input.x : ((keys['ArrowRight'] || keys['KeyD'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyA'] ? 1 : 0));
-        const gy = input.y !== 0 ? input.y : ((keys['ArrowDown'] || keys['KeyS'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyW'] ? 1 : 0));
-        setDoc(getGuestInputDoc(online.roomCode), {
-          x: Math.round(gx * 100) / 100,
-          y: Math.round(gy * 100) / 100,
-          sprint: !!(keys['ShiftLeft'] || keys['ShiftRight']),
-          actionSeq: online.eventSeq,
-          actionType: '',
-          actionCharge: 0.5
-        }).catch(() => {});
-      }
-
-      if (online.targetBall) {
-        ball.x += (online.targetBall.x - ball.x) * Math.min(1, dt * 18);
-        ball.y += (online.targetBall.y - ball.y) * Math.min(1, dt * 18);
-        ball.z += (online.targetBall.z - ball.z) * Math.min(1, dt * 18);
-      }
-      if (online.targetPlayers) {
-        online.targetPlayers.forEach((pd, idx) => {
-          const p = players[idx];
-          if (!p) return;
-          const prevX = p.x, prevY = p.y;
-          p.x += (pd.x - p.x) * Math.min(1, dt * 18);
-          p.y += (pd.y - p.y) * Math.min(1, dt * 18);
-          if (Math.hypot(p.x - prevX, p.y - prevY) > 0.3) p.animFrame += dt * 11;
-        });
-      }
-
-      const myActive = controlledPlayer2;
-      if (myActive) {
-        staminaHud.textContent = `STAMINA: ${Math.round(myActive.stamina)}%`;
-        staminaHud.style.color = myActive.stamina < 30 ? '#ff4444' : '#39ff14';
-      }
-
-      camera.x += (ball.x - camera.x) * Math.min(1, dt * 6);
-      camera.y += (ball.y - camera.y) * Math.min(1, dt * 6);
-      return;
-    }
-
-    if (state.charging) {
-      state.shotCharge = Math.min(1, state.shotCharge + dt * 1.35);
-    }
+    if (state.charging) state.shotCharge = Math.min(1, state.shotCharge + dt * 1.4);
     if (state.tackleCooldown > 0) state.tackleCooldown -= dt;
-// ... existing code ...
-    // Update top HUD stamina display for active player
-    if (controlledPlayer) {
-      staminaHud.textContent = `STAMINA: ${Math.round(controlledPlayer.stamina)}%`;
-      staminaHud.style.color = controlledPlayer.stamina < 30 ? '#ff4444' : '#39ff14';
-    }
+    if (ball.kickCooldown > 0) ball.kickCooldown -= dt;
 
-    camera.x += (ball.x - camera.x) * Math.min(1, dt * 6);
-    camera.y += (ball.y - camera.y) * Math.min(1, dt * 6);
+    updatePlayers(dt);
+    updateBall(dt);
 
-    // ONLINE HOST: Broadcast authoritative match snapshot at ~18Hz
-    if (online.active && online.role === 'host' && db && currentUser) {
-      online.syncAccum += dt;
-      if (online.syncAccum >= 0.055) {
-        online.syncAccum = 0;
-        const ownerIdx = ball.owner ? players.indexOf(ball.owner) : -1;
-        updateDoc(getRoomDoc(online.roomCode), {
-          updatedAt: Date.now(),
-          snapshot: {
-            sh: state.scoreHome,
-            sa: state.scoreAway,
-            t: Math.round(state.matchTime * 10) / 10,
-            bx: Math.round(ball.x),
-            by: Math.round(ball.y),
-            bz: Math.round(ball.z),
-            bo: ownerIdx,
-            evSeq: online.eventSeq,
-            evTxt: online.lastEventText,
-            p: players.map(pl => ({
-              x: Math.round(pl.x),
-              y: Math.round(pl.y),
-              f: Math.round(pl.facing * 100) / 100,
-              st: Math.round(pl.stamina),
-              sl: pl.slideTimer > 0 ? 1 : 0,
-              sk: pl.skillTimer > 0 ? 1 : 0
-            }))
-          }
-        }).catch(() => {});
+    camera.x += (ball.x - camera.x) * Math.min(1, dt * 5.5);
+    camera.y += (ball.y - camera.y) * Math.min(1, dt * 5.5);
+  }
+
+  function updatePlayers(dt) {
+    players.forEach(p => {
+      if (p.stunTimer > 0) { p.stunTimer -= dt; return; }
+      if (p.skillTimer > 0) { p.skillTimer -= dt; return; }
+
+      if (p.slideTimer > 0) {
+        p.slideTimer -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.92; p.vy *= 0.92;
+        if (Math.hypot(p.x - ball.x, p.y - ball.y) < 26 && ball.z < 22 && ball.kickCooldown <= 0) {
+          if (ball.owner && ball.owner.team !== p.team) ball.owner.stunTimer = 0.75;
+          ball.owner = p; ball.lastTouchTeam = p.team;
+        }
+        return;
       }
-    }
-  }
 
-  function endMatch() {
-    state.running = false;
-    sfxWhistle();
-    stopCrowdAmbience();
-    const titleEl = document.getElementById('end-title');
-    const subEl = document.getElementById('end-subtitle');
-    const nextBtn = document.getElementById('end-next-btn');
+      let moveX = 0, moveY = 0;
+      const isSprinting = keys['ShiftLeft'] || keys['ShiftRight'];
+      const baseSpeed = (p.role === 'GK' ? 180 : 220) * (isSprinting && p === controlledPlayer && p.stamina > 10 ? 1.45 : 1.0);
 
-    if (state.mode === 'online') {
-      const won = (online.role === 'host' && state.scoreHome > state.scoreAway) ||
-                  (online.role === 'guest' && state.scoreAway > state.scoreHome);
-      const draw = state.scoreHome === state.scoreAway;
-      titleEl.textContent = draw ? 'FULL TIME — DRAW!' : (won ? 'VICTORY! YOU WIN!' : 'FULL TIME — DEFEAT');
-      subEl.textContent = `ONLINE FINAL: BRA ${state.scoreHome} - ${state.scoreAway} ITA`;
-      nextBtn.textContent = 'ONLINE LOBBY';
-      nextBtn.onclick = () => {
-        document.getElementById('end-screen').classList.add('hidden');
-        goHome().then(() => openOnlineLobby());
-      };
-    } else if (state.mode === 'worldcup') {
-// ... existing code ...
+      if (isSprinting && p === controlledPlayer && p.stamina > 5) p.stamina = Math.max(0, p.stamina - dt * 25);
+      else if (!isSprinting && p.stamina < 100) p.stamina = Math.min(100, p.stamina + dt * 12);
+
       if (p === controlledPlayer) {
-        let inX = 0, inY = 0;
-        if (keys['ArrowUp'] || keys['KeyW']) inY -= 1;
-        if (keys['ArrowDown'] || keys['KeyS']) inY += 1;
-        if (keys['ArrowLeft'] || keys['KeyA']) inX -= 1;
-        if (keys['ArrowRight'] || keys['KeyD']) inX += 1;
-
-        if (input.x !== 0 || input.y !== 0) {
-          inX = input.x;
-          inY = input.y;
-        }
-
-        if (inX !== 0 || inY !== 0) {
-          moveX = inX + inY;
-          moveY = inY - inX;
-          const len = Math.hypot(moveX, moveY);
-          moveX /= len;
-          moveY /= len;
-        }
-        isSprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && p.stamina > 5;
-      } else if ((state.mode === 'friends' || (online.active && online.role === 'host')) && p === controlledPlayer2) {
-        let inX = 0, inY = 0;
-        if (online.active) {
-          inX = online.guestRemoteInput.x;
-          inY = online.guestRemoteInput.y;
-          isSprinting = online.guestRemoteInput.sprint && p.stamina > 5;
-        } else {
-          if (keys['ArrowUp']) inY -= 1;
-          if (keys['ArrowDown']) inY += 1;
-          if (keys['ArrowLeft']) inX -= 1;
-          if (keys['ArrowRight']) inX += 1;
-          isSprinting = (keys['ShiftRight']) && p.stamina > 5;
-        }
-
-        if (inX !== 0 || inY !== 0) {
-          moveX = inX + inY;
-          moveY = inY - inX;
-          const len = Math.hypot(moveX, moveY);
-          moveX /= len;
-          moveY /= len;
-        }
-      } else if (p.role === 'GK') {
-// ... existing code ...
-  function drawPlayer(p) {
-    const pos = worldToScreen(p.x, p.y, 0);
-    const isMyPlayer = (online.active && online.role === 'guest')
-      ? (p === controlledPlayer2)
-      : (p === controlledPlayer);
-
-    // Ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath();
-    ctx.ellipse(pos.x, pos.y + 2, 12, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Directional Aiming Arrow for active player(s)
-    if (isMyPlayer || (state.mode === 'friends' && p === controlledPlayer2)) {
-      const aimDist = 30;
-      const ax = p.x + Math.cos(p.facing) * aimDist;
-      const ay = p.y + Math.sin(p.facing) * aimDist;
-      const aimScreen = worldToScreen(ax, ay, 2);
-
-      ctx.strokeStyle = isMyPlayer ? '#ffd700' : '#58a6ff';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y - 2);
-      ctx.lineTo(aimScreen.x, aimScreen.y);
-      ctx.stroke();
-
-      ctx.fillStyle = isMyPlayer ? '#ffd700' : '#58a6ff';
-      ctx.beginPath();
-      ctx.arc(aimScreen.x, aimScreen.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Active player triangle cursor
-      ctx.fillStyle = isMyPlayer ? '#39ff14' : '#58a6ff';
-      ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y - 42);
-      ctx.lineTo(pos.x - 7, pos.y - 52);
-      ctx.lineTo(pos.x + 7, pos.y - 52);
-      ctx.closePath();
-      ctx.fill();
-    }
-// ... existing code ...
-  function drawBall() {
-    const groundPos = worldToScreen(ball.x, ball.y, 0);
-    const airPos = worldToScreen(ball.x, ball.y, ball.z);
-    const activeShooter = (online.active && online.role === 'guest') ? controlledPlayer2 : controlledPlayer;
-
-    const shadowScale = Math.max(0.4, 1 - ball.z / 260);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(groundPos.x, groundPos.y + 2, 8 * shadowScale, 4 * shadowScale, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(airPos.x, airPos.y - 5, ball.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Shot Power Bar above active player
-    if (state.charging && activeShooter) {
-      const cp = worldToScreen(activeShooter.x, activeShooter.y, 0);
-      ctx.fillStyle = '#000';
-      ctx.fillRect(cp.x - 22, cp.y - 62, 44, 7);
-      ctx.fillStyle = state.shotCharge > 0.75 ? '#ff4444' : '#39ff14';
-      ctx.fillRect(cp.x - 20, cp.y - 60, 40 * state.shotCharge, 3);
-    }
-  }
-// ... existing code ...]
-          
