@@ -1,455 +1,1028 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Retro 3D Football Career</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101b2d;color:#fff;font-family:Arial,sans-serif;text-align:center}
-header{padding:16px;background:#172943;border-bottom:3px solid #e5ad35}
-h1{margin:0;color:#ffd45c;font-size:25px}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:12px}
-button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;background:#e5ad35;color:#172238;cursor:pointer}
-button:active{transform:scale(.96)}
-.panel{display:none;padding:12px;max-width:850px;margin:auto}
-.panel.active{display:block}
-.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:10px}
-.stat{background:#243954;padding:10px;border-radius:9px;min-width:90px}
-#game{width:100%;height: min(62vh,520px);display:block;border-radius:12px;background:#357c43;touch-action:none}
-#message{color:#ffd45c;font-weight:bold;min-height:24px}
-#mobileControls{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:650px;margin:12px auto;touch-action:none}
-#joystick{width:125px;height:125px;min-width:125px;border-radius:50%;background:#52677f;border:4px solid #d9c69a;position:relative;touch-action:none}
-#knob{position:absolute;width:53px;height:53px;background:#eee;border:4px solid #17233b;border-radius:50%;left:32px;top:32px;pointer-events:none}
-#actions{display:flex;flex-direction:column;gap:8px}
-.actionrow{display:flex;gap:6px;justify-content:center}
-.action{width:68px;height:55px;border-radius:50%;color:white;font-size:10px;padding:3px}
-.shoot{background:#e5a51c}.sprint{background:#248c48}.skill{background:#3278cf}.tackle{background:#d94a3a}.slide{background:#8c45b5}
-.card{background:#243954;padding:15px;margin:10px auto;border-radius:10px;max-width:500px}
-table{margin:auto;border-collapse:collapse;width:100%;max-width:500px}
-td,th{padding:9px;border-bottom:1px solid #52677f}
-small{color:#cbd5e1}
-@media(max-width:430px){
- #joystick{width:105px;height:105px;min-width:105px}
- #knob{left:22px;top:22px}
- .action{width:59px;height:51px;font-size:9px}
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RETRO SOCCER '94 — Isometric Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #0d1117;
+      color: #f0f6fc;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    #hud {
+      width: 960px;
+      max-width: 98vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #161b22;
+      border: 3px solid #30363d;
+      border-bottom: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .team-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #fff;
+      display: inline-block;
+    }
+    #scoreboard {
+      background: #000;
+      color: #39ff14;
+      padding: 6px 18px;
+      border: 2px solid #39ff14;
+      font-size: 22px;
+      text-shadow: 0 0 6px rgba(57, 255, 20, 0.6);
+    }
+    #timer {
+      color: #ffd700;
+      font-size: 20px;
+    }
+    #game-wrap {
+      position: relative;
+      width: 960px;
+      max-width: 98vw;
+      aspect-ratio: 16 / 9;
+      border: 3px solid #30363d;
+      background: #1e5631;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 20, 0.86);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    #overlay.hidden { display: none; }
+    h1 {
+      font-size: 42px;
+      color: #ffd700;
+      text-shadow: 3px 3px 0 #b22222;
+      margin-bottom: 8px;
+      letter-spacing: 3px;
+    }
+    .subtitle {
+      color: #79c0ff;
+      margin-bottom: 24px;
+      font-size: 15px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 28px;
+      background: #161b22;
+      border: 2px solid #30363d;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      text-align: left;
+      font-size: 14px;
+    }
+    .key {
+      background: #30363d;
+      color: #ffd700;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+    button {
+      background: #238636;
+      color: #fff;
+      border: 3px solid #3fb950;
+      padding: 12px 32px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: transform 0.1s, background 0.1s;
+    }
+    button:hover { background: #2ea043; transform: scale(1.04); }
+    #controls-bar {
+      width: 960px;
+      max-width: 98vw;
+      background: #161b22;
+      border: 3px solid #30363d;
+      border-top: none;
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #8b949e;
+    }
+  </style>
 </head>
 <body>
-<header>
-<h1>⚽ RETRO 3D FOOTBALL</h1>
-<small>Your journey to football greatness</small>
-</header>
 
-<nav>
-<button onclick="showTab('career')">CAREER</button>
-<button onclick="showTab('match')">MATCH</button>
-<button onclick="showTab('training')">TRAINING</button>
-<button onclick="showTab('transfers')">TRANSFERS</button>
-<button onclick="showTab('league')">LEAGUE</button>
-</nav>
-
-<div class="stats">
- <div class="stat">⭐ Rating<br><b id="rating">60</b></div>
- <div class="stat">💷 Money<br><b id="money">£500</b></div>
- <div class="stat">⚽ Goals<br><b id="goals">0</b></div>
- <div class="stat">🏆 Trophies<br><b id="trophies">0</b></div>
-</div>
-
-<section id="career" class="panel active">
- <div class="card">
-  <h2>YOUR PLAYER</h2>
-  <h1 id="playerName">ROOKIE</h1>
-  <p>Position: Striker</p>
-  <p>Club: <b id="club">Aldershot Town</b></p>
-  <p>Season: <b id="season">1</b></p>
-  <p>Weekly wage: £<span id="wage">50</span></p>
-  <button onclick="showTab('match')">PLAY MATCH ⚽</button>
- </div>
-</section>
-
-<section id="match" class="panel">
- <h2>3D MATCH DAY</h2>
- <p>Move towards the opposition goal and score!</p>
- <div id="message">Press START MATCH to begin.</div>
- <button onclick="startMatch()">START MATCH</button>
- <button onclick="resetMatch()">RESET MATCH</button>
- <h2 id="score">0 - 0</h2>
- <canvas id="game"></canvas>
- <div id="mobileControls">
-  <div id="joystick"><div id="knob"></div></div>
-  <div id="actions">
-   <div class="actionrow">
-    <button class="action skill" onclick="skillMove()">SKILL</button>
-    <button class="action sprint" id="sprintBtn">SPRINT</button>
-   </div>
-   <div class="actionrow">
-    <button class="action slide" onclick="slideTackle()">SLIDE</button>
-    <button class="action shoot" onclick="shoot()">SHOOT</button>
-    <button class="action tackle" onclick="tackle()">TACKLE</button>
-   </div>
+  <div id="hud">
+    <div class="team-badge">
+      <span class="swatch" style="background:#ffd700;"></span>
+      <span>BRA '94</span>
+    </div>
+    <div id="scoreboard">0 - 0</div>
+    <div id="timer">00:00</div>
+    <div class="team-badge">
+      <span>ITA '94</span>
+      <span class="swatch" style="background:#1f6feb;"></span>
+    </div>
   </div>
- </div>
- <small>Keyboard: WASD or arrow keys to move, SPACE to shoot.</small>
-</section>
 
-<section id="training" class="panel">
- <div class="card">
-  <h2>TRAINING GROUND</h2>
-  <p>Improve your player rating by training.</p>
-  <p>Cost: £100 | Reward: +2 rating</p>
-  <button onclick="train()">TRAIN NOW</button>
- </div>
-</section>
+  <div id="game-wrap">
+    <canvas id="pitch" width="960" height="540"></canvas>
+    <div id="overlay">
+      <h1>RETRO SOCCER '94</h1>
+      <div class="subtitle">16-BIT ISOMETRIC ARCADE EDITION</div>
+      <div class="controls-grid">
+        <div><span class="key">WASD</span> / <span class="key">ARROWS</span> Move Player</div>
+        <div><span class="key">SPACE</span> Shoot / Lofted Clear</div>
+        <div><span class="key">X</span> / <span class="key">J</span> Ground Pass</div>
+        <div><span class="key">C</span> / <span class="key">K</span> Switch Player / Slide Tackle</div>
+      </div>
+      <button id="start-btn">KICK OFF</button>
+    </div>
+  </div>
 
-<section id="transfers" class="panel">
- <div class="card">
-  <h2>TRANSFER MARKET</h2>
-  <p>Choose a club to try and join.</p>
-  <div id="transferList"></div>
- </div>
-</section>
+  <div id="controls-bar">
+    <span>TIP: Hold SPACE briefly to charge shot height &amp; power!</span>
+    <span>90-SECOND MATCH (45s HALVES)</span>
+  </div>
 
-<section id="league" class="panel">
- <div class="card">
-  <h2>LEAGUE TABLE</h2>
-  <table>
-   <thead><tr><th>Club</th><th>Played</th><th>Points</th></tr></thead>
-   <tbody id="leagueTable"></tbody>
-  </table>
-  <p><small>Play matches to earn points.</small></p>
- </div>
-</section>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const saved = JSON.parse(localStorage.getItem("retro3dSave") || "null");
-let player = saved || {
- rating:60,money:500,goals:0,trophies:0,
- club:"Aldershot Town",season:1,wage:50,points:0,played:0
-};
+(() => {
+  const canvas = document.getElementById('pitch');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const startBtn = document.getElementById('start-btn');
+  const scoreEl = document.getElementById('scoreboard');
+  const timerEl = document.getElementById('timer');
 
-function save(){
- localStorage.setItem("retro3dSave",JSON.stringify(player));
- updateStats();
-}
-function updateStats(){
- document.getElementById("rating").textContent=player.rating;
- document.getElementById("money").textContent="£"+player.money;
- document.getElementById("goals").textContent=player.goals;
- document.getElementById("trophies").textContent=player.trophies;
- document.getElementById("club").textContent=player.club;
- document.getElementById("season").textContent=player.season;
- document.getElementById("wage").textContent=player.wage;
-}
-function showTab(id){
- document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
- document.getElementById(id).classList.add("active");
- if(id==="match") resizeGame();
-}
-function train(){
- if(player.money<100){alert("You need £100 to train!");return;}
- player.money-=100;
- player.rating=Math.min(99,player.rating+2);
- save();
- alert("Training complete! Your rating increased.");
-}
-const clubs=[
- ["Wrexham",65,500],
- ["Brighton",78,1500],
- ["Liverpool",90,5000],
- ["Real Madrid",95,10000]
-];
-function drawTransfers(){
- document.getElementById("transferList").innerHTML="";
- clubs.forEach(c=>{
-  const div=document.createElement("div");
-  div.className="card";
-  div.innerHTML="<b>"+c[0]+"</b><p>Club rating: "+c[1]+"</p><p>Signing fee: £"+c[2]+"</p>";
-  const btn=document.createElement("button");
-  btn.textContent="JOIN CLUB";
-  btn.onclick=()=>transfer(c);
-  div.appendChild(btn);
-  document.getElementById("transferList").appendChild(div);
- });
-}
-function transfer(c){
- if(player.rating<c[1]){alert("Your rating is too low for this club!");return;}
- if(player.money<c[2]){alert("You need more money!");return;}
- player.money-=c[2];player.club=c[0];player.wage=c[1]*5;
- save();alert("Welcome to "+c[0]+"!");
-}
-function drawLeague(){
- const teams=[
-  ["Your club",player.played,player.points],
-  ["Wrexham",3,6],["Brighton",3,5],
-  ["Liverpool",3,7],["Arsenal",3,4]
- ];
- teams[0][0]=player.club;
- teams.sort((a,b)=>b[2]-a[2]);
- document.getElementById("leagueTable").innerHTML=teams.map(t=>
-  "<tr><td>"+t[0]+"</td><td>"+t[1]+"</td><td>"+t[2]+"</td></tr>"
- ).join("");
-}
-updateStats();drawTransfers();drawLeague();
+  // --- AUDIO SYNTH (16-Bit Retro Sound Effects) ---
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
 
-// 3D MATCH ENGINE
-const canvas=document.getElementById("game");
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91c8ed);
-scene.fog=new THREE.Fog(0x91c8ed,65,120);
-const camera=new THREE.PerspectiveCamera(60,1,0.1,200);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x446644,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(-20,35,20);sun.castShadow=true;
-scene.add(sun);
-
-const grass=new THREE.Mesh(
- new THREE.PlaneGeometry(60,100),
- new THREE.MeshStandardMaterial({color:0x278343})
-);
-grass.rotation.x=-Math.PI/2;
-grass.position.y=-0.1;
-grass.receiveShadow=true;scene.add(grass);
-
-function line(points,color=0xffffff){
- const geometry=new THREE.BufferGeometry().setFromPoints(
-  points.map(p=>new THREE.Vector3(p[0],0.03,p[1]))
- );
- scene.add(new THREE.Line(geometry,new THREE.LineBasicMaterial({color})));
-}
-line([[-29,-49],[29,-49],[29,49],[-29,49],[-29,-49]]);
-line([[-29,0],[29,0]]);
-line([[-29,-49],[-29,49]]);
-line([[29,-49],[29,49]]);
-line([[-29,-49],[29,-49]]);
-line([[-29,49],[29,49]]);
-// Centre circle
-const circle=new THREE.Mesh(new THREE.RingGeometry(9.8,10,64),
- new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
-circle.rotation.x=-Math.PI/2;circle.position.y=0.04;scene.add(circle);
-// Penalty box
-line([[-18,-49],[-18,-35],[18,-35],[18,-49]]);
-line([[-9,-49],[-9,-42],[9,-42],[9,-49]]);
-
-function makePlayer(color,x,z){
- const group=new THREE.Group();
- const shirt=new THREE.Mesh(
-  new THREE.CylinderGeometry(.65,.8,1.5,12),
-  new THREE.MeshStandardMaterial({color})
- );
- shirt.position.y=1.7;shirt.castShadow=true;group.add(shirt);
- const head=new THREE.Mesh(
-  new THREE.SphereGeometry(.43,12,12),
-  new THREE.MeshStandardMaterial({color:0xf0c49b})
- );
- head.position.y=2.75;head.castShadow=true;group.add(head);
- const legmat=new THREE.MeshStandardMaterial({color:0x18243b});
- for(let i=-1;i<=1;i+=2){
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.9,8),legmat);
-  leg.position.set(i*.28,.65,0);group.add(leg);
- }
- group.position.set(x,0,z);scene.add(group);
- return group;
-}
-const football=makePlayer(0xf2bd32,0,23);
-const keeper=makePlayer(0xe53935,0,-44);
-const defenders=[
- makePlayer(0x2455bd,-10,-8),
- makePlayer(0x2455bd,10,-13),
- makePlayer(0x2455bd,-4,-24)
-];
-const ball=new THREE.Mesh(
- new THREE.SphereGeometry(.42,20,20),
- new THREE.MeshStandardMaterial({color:0xffffff})
-);
-ball.position.set(0,.45,21);ball.castShadow=true;scene.add(ball);
-
-// Goal frame
-function post(x,y,z,sx,sy,sz){
- const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),
-  new THREE.MeshStandardMaterial({color:0xffffff}));
- m.position.set(x,y,z);scene.add(m);
-}
-post(-8,2,-49,.35,4,.35);
-post(8,2,-49,.35,4,.35);
-post(0,4,-49,16,.35,.35);
-
-let px=0,pz=23,bx=0,bz=21;
-let ballVX=0,ballVZ=0;
-let playing=false,hasBall=true;
-let score=0,opponentScore=0;
-let joystickX=0,joystickY=0,sprinting=false;
-let skillUntil=0;
-let cooldown={shoot:0,tackle:0,slide:0,skill:0};
-const keys={};
-
-function resizeGame(){
- const w=canvas.clientWidth||350,h=canvas.clientHeight||350;
- renderer.setSize(w,h,false);
- camera.aspect=w/h;camera.updateProjectionMatrix();
-}
-window.addEventListener("resize",resizeGame);
-resizeGame();
-
-function updatePositions(){
- football.position.set(px,0,pz);
- ball.position.set(bx,.45,bz);
-}
-function startMatch(){
- playing=true;
- document.getElementById("message").textContent="MATCH ON! Get the ball in the net!";
-}
-function resetMatch(){
- score=0;opponentScore=0;
- px=0;pz=23;bx=0;bz=21;
- ballVX=0;ballVZ=0;hasBall=true;
- defenders[0].position.set(-10,0,-8);
- defenders[1].position.set(10,0,-13);
- defenders[2].position.set(-4,0,-24);
- keeper.position.set(0,0,-44);
- document.getElementById("score").textContent="0 - 0";
- document.getElementById("message").textContent="Ready for kick-off!";
- playing=false;updatePositions();
-}
-function shoot(){
- if(!playing||!hasBall||Date.now()<cooldown.shoot)return;
- cooldown.shoot=Date.now()+500;
- hasBall=false;ballVX=(Math.random()-.5)*.12;ballVZ=-1.15;
- document.getElementById("message").textContent="SHOT! ⚽";
-}
-function skillMove(){
- if(!playing||Date.now()<cooldown.skill)return;
- cooldown.skill=Date.now()+2000;skillUntil=Date.now()+1000;
- document.getElementById("message").textContent="SKILL MOVE!";
-}
-function tackle(){
- if(!playing||Date.now()<cooldown.tackle)return;
- cooldown.tackle=Date.now()+900;
- defenders.forEach(d=>{
-  if(Math.hypot(d.position.x-px,d.position.z-pz)<5){
-   d.position.x+=Math.sign(d.position.x-px||1)*5;
-   hasBall=true;bx=px;bz=pz-2;
+  function playTone(freq, type, duration, vol = 0.12) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
   }
- });
-}
-function slideTackle(){
- if(!playing||Date.now()<cooldown.slide)return;
- cooldown.slide=Date.now()+1700;
- defenders.forEach(d=>{
-  if(Math.hypot(d.position.x-px,d.position.z-pz)<7){
-   d.position.x+=Math.sign(d.position.x-px||1)*7;
-   hasBall=true;bx=px;bz=pz-2;
-  }
- });
-}
-function goal(){
- score++;player.goals++;player.money+=100;
- player.played++;player.points+=3;
- player.trophies+=score===3?1:0;
- document.getElementById("score").textContent=score+" - "+opponentScore;
- document.getElementById("message").textContent="GOOOOOAL! +£100";
- save();drawLeague();
- px=0;pz=23;bx=0;bz=21;hasBall=true;
- ballVX=0;ballVZ=0;
-}
-function update(){
- requestAnimationFrame(update);
- const dt=1;
- if(playing){
-  let mx=joystickX,my=joystickY;
-  if(keys.w||keys.arrowup)my=-1;
-  if(keys.s||keys.arrowdown)my=1;
-  if(keys.a||keys.arrowleft)mx=-1;
-  if(keys.d||keys.arrowright)mx=1;
-  const len=Math.hypot(mx,my);
-  if(len>1){mx/=len;my/=len;}
-  let speed=.22+player.rating/400;
-  if(sprinting)speed*=1.7;
-  if(Date.now()<skillUntil)speed*=1.4;
-  px+=mx*speed;pz+=my*speed;
-  px=Math.max(-27,Math.min(27,px));
-  pz=Math.max(-46,Math.min(46,pz));
 
-  if(hasBall){bx=px; bz=pz-1.5;}
-  else{
-   bx+=ballVX;bz+=ballVZ;
-   ballVX*=.985;ballVZ*=.985;
-   if(bz<-49&&Math.abs(bx)<8){goal();}
-   if(bz<-48&&Math.abs(bx)>=8){ballVZ=Math.abs(ballVZ)*.7;}
-   if(Math.hypot(bx-px,bz-pz)<2.2){hasBall=true;}
+  function sfxKick() { playTone(140, 'triangle', 0.12, 0.2); }
+  function sfxPass() { playTone(210, 'sine', 0.09, 0.15); }
+  function sfxTackle() { playTone(95, 'sawtooth', 0.18, 0.16); }
+  function sfxWhistle() {
+    playTone(2800, 'square', 0.14, 0.08);
+    setTimeout(() => playTone(2800, 'square', 0.28, 0.08), 160);
   }
-  // Simple defenders follow the player
-  defenders.forEach((d,i)=>{
-   const dx=px-d.position.x,dz=pz-d.position.z;
-   const distance=Math.hypot(dx,dz);
-   if(distance>2.5){
-    d.position.x+=dx/distance*.035;
-    d.position.z+=dz/distance*.035;
-   }else if(hasBall){
-    hasBall=false;bx=px;bz=pz-2;ballVZ=.3;
-    document.getElementById("message").textContent="The defender took the ball!";
-   }
+  function sfxGoal() {
+    [523, 659, 784, 1046].forEach((n, i) => {
+      setTimeout(() => playTone(n, 'square', 0.22, 0.14), i * 110);
+    });
+  }
+
+  // --- WORLD & ISOMETRIC PROJECTION ---
+  // Pitch dimensions in logical world space (X = length, Y = width)
+  const PITCH_W = 1200;
+  const PITCH_H = 760;
+  const GOAL_W = 150;
+  const GOAL_DEPTH = 45;
+  const GOAL_HEIGHT = 48;
+
+  // Camera tracks the ball smoothly
+  const camera = { x: PITCH_W / 2, y: PITCH_H / 2 };
+
+  // Classic FIFA 94 isometric angle: tilted 2:1 diamond projection
+  function worldToScreen(wx, wy, wz = 0) {
+    const dx = wx - camera.x;
+    const dy = wy - camera.y;
+    const isoX = (dx - dy) * 0.72 + canvas.width / 2;
+    const isoY = (dx + dy) * 0.38 + canvas.height / 2 - wz;
+    return { x: isoX, y: isoY };
+  }
+
+  // --- GAME STATE ---
+  const state = {
+    running: false,
+    pausedBanner: '',
+    bannerTimer: 0,
+    matchTime: 0, // seconds (0 to 90)
+    scoreHome: 0,
+    scoreAway: 0,
+    shotCharge: 0,
+    charging: false,
+    tackleCooldown: 0
+  };
+
+  // --- ENTITIES ---
+  const ball = {
+    x: PITCH_W / 2,
+    y: PITCH_H / 2,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    radius: 7,
+    owner: null,
+    lastTouchTeam: 'home'
+  };
+
+  const players = [];
+  let controlledPlayer = null;
+
+  // Formation offsets (normalized 0..1 across pitch)
+  const HOME_FORMATION = [
+    { role: 'GK', fx: 0.04, fy: 0.50 },
+    { role: 'DEF', fx: 0.24, fy: 0.26 },
+    { role: 'DEF', fx: 0.24, fy: 0.74 },
+    { role: 'MID', fx: 0.44, fy: 0.32 },
+    { role: 'MID', fx: 0.44, fy: 0.68 },
+    { role: 'FWD', fx: 0.54, fy: 0.50 }
+  ];
+
+  const AWAY_FORMATION = [
+    { role: 'GK', fx: 0.96, fy: 0.50 },
+    { role: 'DEF', fx: 0.76, fy: 0.26 },
+    { role: 'DEF', fx: 0.76, fy: 0.74 },
+    { role: 'MID', fx: 0.58, fy: 0.30 },
+    { role: 'MID', fx: 0.58, fy: 0.70 },
+    { role: 'FWD', fx: 0.48, fy: 0.50 }
+  ];
+
+  function createTeams() {
+    players.length = 0;
+    HOME_FORMATION.forEach((slot, idx) => {
+      players.push({
+        id: `H${idx}`,
+        team: 'home',
+        role: slot.role,
+        homeX: slot.fx * PITCH_W,
+        homeY: slot.fy * PITCH_H,
+        x: slot.fx * PITCH_W,
+        y: slot.fy * PITCH_H,
+        vx: 0,
+        vy: 0,
+        facing: 0,
+        slideTimer: 0,
+        stunTimer: 0,
+        animFrame: 0
+      });
+    });
+
+    AWAY_FORMATION.forEach((slot, idx) => {
+      players.push({
+        id: `A${idx}`,
+        team: 'away',
+        role: slot.role,
+        homeX: slot.fx * PITCH_W,
+        homeY: slot.fy * PITCH_H,
+        x: slot.fx * PITCH_W,
+        y: slot.fy * PITCH_H,
+        vx: 0,
+        vy: 0,
+        facing: Math.PI,
+        slideTimer: 0,
+        stunTimer: 0,
+        animFrame: 0
+      });
+    });
+
+    controlledPlayer = players[5]; // Start with striker
+  }
+
+  function resetPositions(kickoffTeam = 'home') {
+    ball.x = PITCH_W / 2;
+    ball.y = PITCH_H / 2;
+    ball.z = 0;
+    ball.vx = 0;
+    ball.vy = 0;
+    ball.vz = 0;
+    ball.owner = null;
+
+    players.forEach(p => {
+      p.x = p.homeX;
+      p.y = p.homeY;
+      // Keep non-kickoff team outside center circle
+      if (p.team !== kickoffTeam && p.role === 'FWD') {
+        p.x += (p.team === 'home' ? -90 : 90);
+      }
+      p.vx = 0;
+      p.vy = 0;
+      p.slideTimer = 0;
+      p.stunTimer = 0;
+    });
+
+    controlledPlayer = players.find(p => p.team === 'home' && p.role === 'FWD');
+  }
+
+  function showBanner(text, duration = 2.0) {
+    state.pausedBanner = text;
+    state.bannerTimer = duration;
+  }
+
+  // --- INPUT HANDLING ---
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (!state.running) return;
+
+    if (e.code === 'Space' && !state.charging) {
+      state.charging = true;
+      state.shotCharge = 0.25;
+    }
+
+    if (e.code === 'KeyX' || e.code === 'KeyJ') {
+      handlePass();
+    }
+
+    if (e.code === 'KeyC' || e.code === 'KeyK') {
+      handleSwitchOrTackle();
+    }
   });
-  keeper.position.x+=Math.max(-.12,Math.min(.12,bx-keeper.position.x));
-  updatePositions();
- }
- camera.position.set(px*.35,13,pz+17);
- camera.lookAt(px,0,pz-12);
- ball.rotation.x+=.04;
- ball.rotation.z+=.03;
- renderer.render(scene,camera);
-}
-update();
 
-// Keyboard controls
-window.addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
- if(e.code==="Space"){e.preventDefault();shoot();}
-});
-window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+  window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+    if (e.code === 'Space' && state.charging) {
+      state.charging = false;
+      handleShoot(state.shotCharge);
+      state.shotCharge = 0;
+    }
+  });
 
-// Joystick controls
-const joystick=document.getElementById("joystick");
-const knob=document.getElementById("knob");
-let pointer=null;
-function moveStick(e){
- const r=joystick.getBoundingClientRect();
- let dx=e.clientX-r.left-r.width/2;
- let dy=e.clientY-r.top-r.height/2;
- const max=r.width/2-28;
- const dist=Math.hypot(dx,dy);
- if(dist>max){dx=dx/dist*max;dy=dy/dist*max;}
- joystickX=dx/max;joystickY=dy/max;
- knob.style.left=(r.width/2+dx-26)+"px";
- knob.style.top=(r.height/2+dy-26)+"px";
-}
-function resetStick(){
- joystickX=0;joystickY=0;pointer=null;
- knob.style.left=window.innerWidth<=430?"22px":"32px";
- knob.style.top=window.innerWidth<=430?"22px":"32px";
-}
-joystick.addEventListener("pointerdown",e=>{
- pointer=e.pointerId;joystick.setPointerCapture(pointer);moveStick(e);
-});
-joystick.addEventListener("pointermove",e=>{
- if(e.pointerId===pointer)moveStick(e);
-});
-joystick.addEventListener("pointerup",resetStick);
-joystick.addEventListener("pointercancel",resetStick);
+  function switchToNearestPlayer() {
+    let best = null;
+    let bestDist = Infinity;
+    players.forEach(p => {
+      if (p.team !== 'home' || p.role === 'GK') return;
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    });
+    if (best) controlledPlayer = best;
+  }
 
-const sprintBtn=document.getElementById("sprintBtn");
-sprintBtn.addEventListener("pointerdown",e=>{e.preventDefault();sprinting=true;});
-sprintBtn.addEventListener("pointerup",()=>sprinting=false);
-sprintBtn.addEventListener("pointercancel",()=>sprinting=false);
-sprintBtn.addEventListener("pointerleave",()=>sprinting=false);
+  function handleSwitchOrTackle() {
+    if (!controlledPlayer) return;
+    if (ball.owner && ball.owner.team === 'home') return;
+
+    const distToBall = Math.hypot(controlledPlayer.x - ball.x, controlledPlayer.y - ball.y);
+    if (distToBall < 95 && controlledPlayer.slideTimer <= 0 && state.tackleCooldown <= 0) {
+      // Slide tackle!
+      controlledPlayer.slideTimer = 0.34;
+      state.tackleCooldown = 0.65;
+      const angle = Math.atan2(ball.y - controlledPlayer.y, ball.x - controlledPlayer.x);
+      controlledPlayer.facing = angle;
+      controlledPlayer.vx = Math.cos(angle) * 390;
+      controlledPlayer.vy = Math.sin(angle) * 390;
+      sfxTackle();
+    } else {
+      switchToNearestPlayer();
+    }
+  }
+
+  function handlePass() {
+    if (ball.owner !== controlledPlayer) {
+      switchToNearestPlayer();
+      return;
+    }
+
+    // Find best teammate in facing direction
+    let target = null;
+    let bestScore = -Infinity;
+    const fx = Math.cos(controlledPlayer.facing);
+    const fy = Math.sin(controlledPlayer.facing);
+
+    players.forEach(p => {
+      if (p.team !== 'home' || p === controlledPlayer) return;
+      const dx = p.x - controlledPlayer.x;
+      const dy = p.y - controlledPlayer.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 40 || dist > 650) return;
+      const dot = (dx / dist) * fx + (dy / dist) * fy;
+      const score = dot * 300 - dist * 0.25;
+      if (score > bestScore) {
+        bestScore = score;
+        target = p;
+      }
+    });
+
+    ball.owner = null;
+    ball.lastTouchTeam = 'home';
+    const passAngle = target
+      ? Math.atan2(target.y - ball.y, target.x - ball.x)
+      : controlledPlayer.facing;
+    const power = target
+      ? Math.min(560, Math.max(320, Math.hypot(target.x - ball.x, target.y - ball.y) * 1.15))
+      : 420;
+
+    ball.vx = Math.cos(passAngle) * power;
+    ball.vy = Math.sin(passAngle) * power;
+    ball.vz = 45;
+    sfxPass();
+
+    if (target && target.role !== 'GK') {
+      controlledPlayer = target;
+    }
+  }
+
+  function handleShoot(charge) {
+    if (ball.owner !== controlledPlayer) return;
+    ball.owner = null;
+    ball.lastTouchTeam = 'home';
+
+    // Aim toward opponent goal with slight player facing influence
+    const goalCenterY = PITCH_H / 2 + Math.sin(controlledPlayer.facing) * 62;
+    const angle = Math.atan2(goalCenterY - ball.y, PITCH_W - ball.x);
+    const speed = 520 + charge * 340;
+
+    ball.vx = Math.cos(angle) * speed;
+    ball.vy = Math.sin(angle) * speed;
+    ball.vz = 90 + charge * 210;
+    sfxKick();
+  }
+
+  // --- UPDATE LOOP ---
+  function update(dt) {
+    if (!state.running) return;
+
+    if (state.bannerTimer > 0) {
+      state.bannerTimer -= dt;
+      return;
+    }
+
+    // Match clock (90 game-minutes in 90 real seconds)
+    state.matchTime += dt;
+    const mins = Math.min(90, Math.floor(state.matchTime));
+    const secs = Math.floor((state.matchTime % 1) * 60);
+    timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    if (state.matchTime >= 90) {
+      state.running = false;
+      sfxWhistle();
+      const result = state.scoreHome > state.scoreAway
+        ? 'FULL TIME — BRAZIL WINS!'
+        : state.scoreHome < state.scoreAway
+          ? 'FULL TIME — ITALY WINS!'
+          : 'FULL TIME — DRAW!';
+      overlay.querySelector('h1').textContent = result;
+      overlay.querySelector('.subtitle').textContent = `FINAL SCORE: BRA ${state.scoreHome} - ${state.scoreAway} ITA`;
+      startBtn.textContent = 'REMATCH';
+      overlay.classList.remove('hidden');
+      return;
+    }
+
+    if (state.charging) {
+      state.shotCharge = Math.min(1, state.shotCharge + dt * 1.4);
+    }
+    if (state.tackleCooldown > 0) state.tackleCooldown -= dt;
+
+    // Auto-switch if home team loses ball and controlled player is far away
+    if (ball.owner && ball.owner.team === 'home' && ball.owner !== controlledPlayer && ball.owner.role !== 'GK') {
+      controlledPlayer = ball.owner;
+    }
+
+    updatePlayers(dt);
+    updateBall(dt);
+
+    // Smooth isometric camera follow
+    camera.x += (ball.x - camera.x) * Math.min(1, dt * 5.5);
+    camera.y += (ball.y - camera.y) * Math.min(1, dt * 5.5);
+  }
+
+  function updatePlayers(dt) {
+    // Identify nearest AI chaser per team
+    let nearestHome = null, minHome = Infinity;
+    let nearestAway = null, minAway = Infinity;
+
+    players.forEach(p => {
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (p.team === 'home' && p !== controlledPlayer && p.role !== 'GK' && d < minHome) {
+        minHome = d; nearestHome = p;
+      }
+      if (p.team === 'away' && p.role !== 'GK' && d < minAway) {
+        minAway = d; nearestAway = p;
+      }
+    });
+
+    players.forEach(p => {
+      if (p.stunTimer > 0) {
+        p.stunTimer -= dt;
+        return;
+      }
+
+      if (p.slideTimer > 0) {
+        p.slideTimer -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.92;
+        p.vy *= 0.92;
+
+        // Check slide tackle ball interception
+        if (Math.hypot(p.x - ball.x, p.y - ball.y) < 26 && ball.z < 22) {
+          if (ball.owner && ball.owner.team !== p.team) {
+            ball.owner.stunTimer = 0.75;
+          }
+          ball.owner = p;
+          ball.lastTouchTeam = p.team;
+        }
+        return;
+      }
+
+      let moveX = 0;
+      let moveY = 0;
+      const baseSpeed = p.role === 'GK' ? 185 : 225;
+
+      if (p === controlledPlayer) {
+        // Isometric screen-aligned movement so pressing UP goes visually up-right/up-left naturally
+        let inX = 0, inY = 0;
+        if (keys['ArrowUp'] || keys['KeyW']) inY -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) inY += 1;
+        if (keys['ArrowLeft'] || keys['KeyA']) inX -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) inX += 1;
+
+        if (inX !== 0 || inY !== 0) {
+          // Convert screen input vector back to world axes
+          moveX = inX + inY;
+          moveY = inY - inX;
+          const len = Math.hypot(moveX, moveY);
+          moveX /= len;
+          moveY /= len;
+        }
+      } else if (p.role === 'GK') {
+        // Goalkeeper tracks ball Y within goal mouth
+        const goalX = p.team === 'home' ? 28 : PITCH_W - 28;
+        const targetY = Math.max(PITCH_H / 2 - GOAL_W / 2 + 12, Math.min(PITCH_H / 2 + GOAL_W / 2 - 12, ball.y));
+        const dx = goalX - p.x;
+        const dy = targetY - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          moveX = dx / dist;
+          moveY = dy / dist;
+        }
+      } else {
+        // AI Positioning & Ball Pursuit
+        const isChaser = (p === nearestHome) || (p === nearestAway);
+        let tx, ty;
+
+        if (ball.owner === p) {
+          // Away AI carries ball toward home goal and shoots/passes
+          tx = 90;
+          ty = PITCH_H / 2 + Math.sin(state.matchTime * 2 + p.homeY) * 110;
+          const distToGoal = Math.hypot(p.x - 0, p.y - PITCH_H / 2);
+
+          if (distToGoal < 330 && Math.random() < 0.035) {
+            ball.owner = null;
+            ball.lastTouchTeam = 'away';
+            const shotAngle = Math.atan2((PITCH_H / 2 + (Math.random() - 0.5) * 110) - ball.y, 0 - ball.x);
+            ball.vx = Math.cos(shotAngle) * 630;
+            ball.vy = Math.sin(shotAngle) * 630;
+            ball.vz = 110 + Math.random() * 110;
+            sfxKick();
+          } else if (Math.random() < 0.015) {
+            // Away AI pass
+            const mate = players.find(m => m.team === 'away' && m !== p && m.x < p.x);
+            if (mate) {
+              ball.owner = null;
+              ball.lastTouchTeam = 'away';
+              const a = Math.atan2(mate.y - ball.y, mate.x - ball.x);
+              ball.vx = Math.cos(a) * 430;
+              ball.vy = Math.sin(a) * 430;
+              ball.vz = 35;
+              sfxPass();
+            }
+          }
+        } else if (isChaser && (!ball.owner || ball.owner.team !== p.team)) {
+          tx = ball.x;
+          ty = ball.y;
+        } else {
+          // Dynamic formation shift based on ball position
+          const shiftX = (ball.x - PITCH_W / 2) * 0.48;
+          const shiftY = (ball.y - PITCH_H / 2) * 0.35;
+          tx = Math.max(60, Math.min(PITCH_W - 60, p.homeX + shiftX));
+          ty = Math.max(50, Math.min(PITCH_H - 50, p.homeY + shiftY));
+        }
+
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 8) {
+          moveX = dx / dist;
+          moveY = dy / dist;
+        }
+      }
+
+      const speed = ball.owner === p ? baseSpeed * 0.92 : baseSpeed;
+      p.vx = moveX * speed;
+      p.vy = moveY * speed;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // Clamp to pitch boundaries
+      p.x = Math.max(-20, Math.min(PITCH_W + 20, p.x));
+      p.y = Math.max(-20, Math.min(PITCH_H + 20, p.y));
+
+      if (Math.hypot(p.vx, p.vy) > 10) {
+        p.facing = Math.atan2(p.vy, p.vx);
+        p.animFrame += dt * 11;
+      }
+
+      // Ball control pickup
+      const distBall = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (distBall < 20 && ball.z < 24) {
+        if (!ball.owner) {
+          ball.owner = p;
+          ball.lastTouchTeam = p.team;
+          if (p.role === 'GK') {
+            // Keeper clears immediately after brief catch
+            setTimeout(() => {
+              if (ball.owner === p) {
+                ball.owner = null;
+                const dir = p.team === 'home' ? 1 : -1;
+                ball.vx = dir * 520;
+                ball.vy = (Math.random() - 0.5) * 240;
+                ball.vz = 190;
+                sfxKick();
+              }
+            }, 550);
+          }
+        } else if (ball.owner.team !== p.team && p.team === 'away' && Math.random() < 0.04) {
+          // Away AI dispossession attempt
+          ball.owner = p;
+          ball.lastTouchTeam = 'away';
+          sfxTackle();
+        }
+      }
+    });
+  }
+
+  function updateBall(dt) {
+    if (ball.owner) {
+      const dribbleOffset = 14 + Math.sin(ball.owner.animFrame * 2) * 3;
+      ball.x = ball.owner.x + Math.cos(ball.owner.facing) * dribbleOffset;
+      ball.y = ball.owner.y + Math.sin(ball.owner.facing) * dribbleOffset;
+      ball.z = 0;
+      ball.vx = ball.owner.vx;
+      ball.vy = ball.owner.vy;
+      ball.vz = 0;
+      return;
+    }
+
+    // Free ball physics + gravity + bounce
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    ball.z += ball.vz * dt;
+    ball.vz -= 640 * dt; // Gravity
+
+    if (ball.z <= 0) {
+      ball.z = 0;
+      if (Math.abs(ball.vz) > 45) {
+        ball.vz = -ball.vz * 0.52;
+      } else {
+        ball.vz = 0;
+      }
+      // Grass friction
+      ball.vx *= Math.pow(0.28, dt);
+      ball.vy *= Math.pow(0.28, dt);
+    } else {
+      // Air drag
+      ball.vx *= Math.pow(0.75, dt);
+      ball.vy *= Math.pow(0.75, dt);
+    }
+
+    // Check Goals!
+    const inGoalMouthY = Math.abs(ball.y - PITCH_H / 2) < GOAL_W / 2;
+    if (inGoalMouthY && ball.z < GOAL_HEIGHT) {
+      if (ball.x < 0) {
+        state.scoreAway++;
+        scoreEl.textContent = `${state.scoreHome} - ${state.scoreAway}`;
+        sfxGoal();
+        showBanner('GOAL! ITALY SCORES!', 2.2);
+        resetPositions('home');
+        return;
+      }
+      if (ball.x > PITCH_W) {
+        state.scoreHome++;
+        scoreEl.textContent = `${state.scoreHome} - ${state.scoreAway}`;
+        sfxGoal();
+        showBanner('GOOOAL! BRAZIL!', 2.2);
+        resetPositions('away');
+        return;
+      }
+    }
+
+    // Sideline Throw-ins & Goal Kicks / Corners (Arcade quick-restart)
+    if (ball.y < 0 || ball.y > PITCH_H) {
+      ball.y = Math.max(8, Math.min(PITCH_H - 8, ball.y));
+      ball.vy = -ball.vy * 0.4;
+      sfxWhistle();
+      showBanner('THROW IN', 0.9);
+      const taker = players.find(p => p.team !== ball.lastTouchTeam && p.role !== 'GK');
+      if (taker) {
+        taker.x = ball.x;
+        taker.y = ball.y;
+        ball.owner = taker;
+        if (taker.team === 'home') controlledPlayer = taker;
+      }
+    }
+
+    if (ball.x < 0 || ball.x > PITCH_W) {
+      sfxWhistle();
+      showBanner('GOAL KICK', 1.0);
+      const defendingTeam = ball.x < 0 ? 'home' : 'away';
+      const gk = players.find(p => p.team === defendingTeam && p.role === 'GK');
+      ball.x = defendingTeam === 'home' ? 55 : PITCH_W - 55;
+      ball.y = PITCH_H / 2;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.vz = 0;
+      if (gk) {
+        gk.x = ball.x;
+        gk.y = ball.y;
+        ball.owner = gk;
+      }
+    }
+  }
+
+  // --- RENDERING (16-Bit Isometric Style) ---
+  function drawPitch() {
+    // Stadium surround
+    ctx.fillStyle = '#132a1c';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Mowed grass stripes
+    const stripeCount = 12;
+    const stripeW = PITCH_W / stripeCount;
+    for (let i = 0; i < stripeCount; i++) {
+      const x0 = i * stripeW;
+      const x1 = x0 + stripeW;
+      const p1 = worldToScreen(x0, 0);
+      const p2 = worldToScreen(x1, 0);
+      const p3 = worldToScreen(x1, PITCH_H);
+      const p4 = worldToScreen(x0, PITCH_H);
+
+      ctx.fillStyle = i % 2 === 0 ? '#247a3d' : '#2b8a47';
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.lineTo(p4.x, p4.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Crisp white pitch markings
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = 3;
+
+    function drawLine(x1, y1, x2, y2) {
+      const a = worldToScreen(x1, y1);
+      const b = worldToScreen(x2, y2);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    // Outer boundary & halfway line
+    drawLine(0, 0, PITCH_W, 0);
+    drawLine(PITCH_W, 0, PITCH_W, PITCH_H);
+    drawLine(PITCH_W, PITCH_H, 0, PITCH_H);
+    drawLine(0, PITCH_H, 0, 0);
+    drawLine(PITCH_W / 2, 0, PITCH_W / 2, PITCH_H);
+
+    // Center circle (approximated as polygon in isometric space)
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const pt = worldToScreen(PITCH_W / 2 + Math.cos(a) * 110, PITCH_H / 2 + Math.sin(a) * 110);
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+
+    // Penalty boxes
+    const boxW = 165;
+    const boxH = 340;
+    const boxY1 = (PITCH_H - boxH) / 2;
+    const boxY2 = (PITCH_H + boxH) / 2;
+    drawLine(0, boxY1, boxW, boxY1);
+    drawLine(boxW, boxY1, boxW, boxY2);
+    drawLine(boxW, boxY2, 0, boxY2);
+
+    drawLine(PITCH_W, boxY1, PITCH_W - boxW, boxY1);
+    drawLine(PITCH_W - boxW, boxY1, PITCH_W - boxW, boxY2);
+    drawLine(PITCH_W - boxW, boxY2, PITCH_W, boxY2);
+  }
+
+  function drawGoal(isRight) {
+    const gx = isRight ? PITCH_W : 0;
+    const backX = isRight ? PITCH_W + GOAL_DEPTH : -GOAL_DEPTH;
+    const y1 = PITCH_H / 2 - GOAL_W / 2;
+    const y2 = PITCH_H / 2 + GOAL_W / 2;
+
+    const fTop1 = worldToScreen(gx, y1, GOAL_HEIGHT);
+    const fTop2 = worldToScreen(gx, y2, GOAL_HEIGHT);
+    const fBot1 = worldToScreen(gx, y1, 0);
+    const fBot2 = worldToScreen(gx, y2, 0);
+
+    const bTop1 = worldToScreen(backX, y1, GOAL_HEIGHT * 0.85);
+    const bTop2 = worldToScreen(backX, y2, GOAL_HEIGHT * 0.85);
+    const bBot1 = worldToScreen(backX, y1, 0);
+    const bBot2 = worldToScreen(backX, y2, 0);
+
+    // Netting fill
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(fTop1.x, fTop1.y);
+    ctx.lineTo(fTop2.x, fTop2.y);
+    ctx.lineTo(bTop2.x, bTop2.y);
+    ctx.lineTo(bTop1.x, bTop1.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Netting mesh lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bBot1.x, bBot1.y);
+    ctx.lineTo(bBot2.x, bBot2.y);
+    ctx.lineTo(bTop2.x, bTop2.y);
+    ctx.lineTo(bTop1.x, bTop1.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Solid white goalposts & crossbar
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(fBot1.x, fBot1.y);
+    ctx.lineTo(fTop1.x, fTop1.y);
+    ctx.lineTo(fTop2.x, fTop2.y);
+    ctx.lineTo(fBot2.x, fBot2.y);
+    ctx.stroke();
+  }
+
+  function drawPlayer(p) {
+    const pos = worldToScreen(p.x, p.y, 0);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(pos.x, pos.y + 2, 12, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Active player cursor triangle
+    if (p === controlledPlayer) {
+      ctx.fillStyle = '#39ff14';
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y - 38);
+      ctx.lineTo(pos.x - 7, pos.y - 48);
+      ctx.lineTo(pos.x + 7, pos.y - 48);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const bob = p.slideTimer > 0 ? 6 : Math.abs(Math.sin(p.animFrame)) * 3;
+    const jersey = p.role === 'GK'
+      ? (p.team === 'home' ? '#2ea043' : '#8957e5')
+      : (p.team === 'home' ? '#ffd700' : '#1f6feb');
+    const shorts = p.team === 'home' ? '#1f6feb' : '#ffffff';
+
+    // Legs / Shorts
+    ctx.fillStyle = shorts;
+    ctx.fillRect(pos.x - 6, pos.y - 14 + bob, 12, 7);
+
+    // Jersey torso
+    ctx.fillStyle = jersey;
+    ctx.fillRect(pos.x - 7, pos.y - 25 + bob, 14, 12);
+
+    // Head
+    ctx.fillStyle = '#f1c27d';
+    ctx.fillRect(pos.x - 5, pos.y - 33 + bob, 10, 8);
+  }
+
+  function drawBall() {
+    const groundPos = worldToScreen(ball.x, ball.y, 0);
+    const airPos = worldToScreen(ball.x, ball.y, ball.z);
+
+    // Ground shadow scales with height
+    const shadowScale = Math.max(0.4, 1 - ball.z / 260);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(groundPos.x, groundPos.y + 2, 8 * shadowScale, 4 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Classic black & white football
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(airPos.x, airPos.y - 5, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Shot power bar above controlled player when charging
+    if (state.charging && controlledPlayer) {
+      const cp = worldToScreen(controlledPlayer.x, controlledPlayer.y, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(cp.x - 22, cp.y - 58, 44, 7);
+      ctx.fillStyle = state.shotCharge > 0.75 ? '#ff4444' : '#39ff14';
+      ctx.fillRect(cp.x - 20, cp.y - 56, 40 * state.shotCharge, 3);
+    }
+  }
+
+  function render() {
+    drawPitch();
+    drawGoal(false);
+
+    // Depth-sort all players and the ball by isometric Y for true 2.5D overlap
+    const renderables = [
+      ...players.map(p => ({ type: 'player', depth: p.x + p.y, obj: p })),
+      { type: 'ball', depth: ball.x + ball.y, obj: ball }
+    ];
+    renderables.sort((a, b) => a.depth - b.depth);
+
+    renderables.forEach(item => {
+      if (item.type === 'player') drawPlayer(item.obj);
+      else drawBall();
+    });
+
+    drawGoal(true);
+
+    // Arcade Event Banner (GOAL!, THROW IN, GOAL KICK)
+    if (state.bannerTimer > 0) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.fillRect(0, canvas.height / 2 - 42, canvas.width, 84);
+      ctx.fillStyle = '#ffd700';
+      ctx.font = 'bold 36px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.pausedBanner, canvas.width / 2, canvas.height / 2 + 12);
+    }
+  }
+
+  // --- MAIN LOOP ---
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    state.scoreHome = 0;
+    state.scoreAway = 0;
+    state.matchTime = 0;
+    scoreEl.textContent = '0 - 0';
+    timerEl.textContent = '00:00';
+    createTeams();
+    resetPositions('home');
+    state.running = true;
+    overlay.classList.add('hidden');
+    sfxWhistle();
+  });
+
+  createTeams();
+  resetPositions('home');
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
