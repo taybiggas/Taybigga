@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retro Football Career</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #111827;
+  color: white;
+  font-family: monospace;
+  text-align: center;
+  margin: 0;
+  padding: 15px;
+}
+h1 { color: #facc15; }
+.panel {
+  background: #263449;
+  border: 3px solid #64748b;
+  padding: 12px;
+  margin: 12px auto;
+  max-width: 850px;
+}
+canvas {
+  width: 100%;
+  max-width: 800px;
+  border: 4px solid white;
+  image-rendering: pixelated;
+}
+button {
+  background: #facc15;
+  border: 3px solid #fff;
+  padding: 12px;
+  margin: 5px;
+  font-family: monospace;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #fde68a; }
+.stats {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.small { color: #cbd5e1; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>⚽ RETRO FOOTBALL CAREER</h1>
+<p class="small">FROM ROOKIE TO LEGEND</p>
+
+<div class="panel">
+  <h2 id="club">YOUR CLUB: ALDERSHOT TOWN</h2>
+  <div class="stats">
+    <div>⭐ Rating: <span id="rating">60</span></div>
+    <div>💰 Money: £<span id="money">500</span></div>
+    <div>🏆 Wins: <span id="wins">0</span></div>
+    <div>⚽ Career goals: <span id="careerGoals">0</span></div>
+    <div>📅 Season: <span id="season">1</span></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2 id="matchTitle">ALDERSHOT VS RIVALS FC</h2>
+  <h2 id="score">0 - 0</h2>
+  <p id="timer">TIME: 60</p>
+  <canvas id="game" width="800" height="500"></canvas>
+  <p class="small">MOVE: WASD / ARROW KEYS | SHOOT: SPACE</p>
+  <h3 id="message">Press START MATCH to begin!</h3>
+  <button onclick="startMatch()">▶ START MATCH</button>
+</div>
+
+<div class="panel">
+  <h2>🏋️ PLAYER TRAINING</h2>
+  <p>Spend £100 to improve your rating by 2.</p>
+  <button onclick="train()">TRAIN PLAYER (£100)</button>
+  <p id="trainingMessage"></p>
+</div>
+
+<div class="panel">
+  <h2>📋 CAREER PROGRESS</h2>
+  <p id="careerMessage">Your journey starts here. Good luck!</p>
+  <button onclick="nextSeason()">NEXT SEASON</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let rating = 60;
+let money = 500;
+let wins = 0;
+let careerGoals = 0;
+let season = 1;
+
+let player = {x:160, y:250, size:15};
+let ball = {x:190, y:250, vx:0, vy:0};
+let keeper = {x:755, y:250};
+let defenders = [
+  {x:490,y:170},
+  {x:530,y:330},
+  {x:390,y:250}
+];
+
+let keys = {};
+let homeScore = 0;
+let awayScore = 0;
+let time = 60;
+let playing = false;
+let hasBall = true;
+let matchNumber = 0;
+let lastTime = 0;
+
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.code === "Space") {
+    e.preventDefault();
+    shoot();
+  }
+});
+document.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function drawPitch() {
+  ctx.fillStyle = "#16803b";
+  ctx.fillRect(0,0,800,500);
+
+  for(let i=0;i<8;i++){
+    ctx.fillStyle = i%2===0 ? "#16803b" : "#19743a";
+    ctx.fillRect(i*100,0,100,500);
+  }
+
+  ctx.strokeStyle="white";
+  ctx.lineWidth=4;
+  ctx.strokeRect(20,20,760,460);
+  ctx.beginPath();
+  ctx.moveTo(400,20);
+  ctx.lineTo(400,480);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(400,250,70,0,Math.PI*2);
+  ctx.stroke();
+  ctx.strokeRect(20,140,110,220);
+  ctx.strokeRect(670,140,110,220);
+  ctx.strokeRect(20,190,45,120);
+  ctx.strokeRect(735,190,45,120);
+  ctx.fillStyle="white";
+  ctx.fillRect(0,210,20,80);
+  ctx.fillRect(780,210,20,80);
+}
+
+function drawPlayer(x,y,color,number) {
+  ctx.fillStyle=color;
+  ctx.fillRect(x-12,y-15,24,30);
+  ctx.fillStyle="#f5c99b";
+  ctx.fillRect(x-8,y-28,16,13);
+  ctx.fillStyle="black";
+  ctx.font="12px monospace";
+  ctx.fillText(number,x-4,y+5);
+}
+
+function drawBall() {
+  ctx.fillStyle="white";
+  ctx.beginPath();
+  ctx.arc(ball.x,ball.y,8,0,Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle="black";
+  ctx.lineWidth=2;
+  ctx.stroke();
+}
+
+function draw() {
+  drawPitch();
+
+  defenders.forEach(d=>drawPlayer(d.x,d.y,"#dc3333","2"));
+  drawPlayer(keeper.x,keeper.y,"#eab308","1");
+  drawPlayer(player.x,player.y,"#2563eb","10");
+  drawBall();
+}
+
+function update() {
+  if(!playing) return;
+
+  let speed = 3 + rating/100;
+
+  if(keys["arrowup"] || keys["w"]) player.y-=speed;
+  if(keys["arrowdown"] || keys["s"]) player.y+=speed;
+  if(keys["arrowleft"] || keys["a"]) player.x-=speed;
+  if(keys["arrowright"] || keys["d"]) player.x+=speed;
+
+  player.x=Math.max(35,Math.min(765,player.x));
+  player.y=Math.max(35,Math.min(465,player.y));
+
+  if(hasBall) {
+    ball.x=player.x+18;
+    ball.y=player.y;
+    ball.vx=0;
+    ball.vy=0;
+  } else {
+    ball.x+=ball.vx;
+    ball.y+=ball.vy;
+    ball.vx*=0.98;
+    ball.vy*=0.98;
+
+    if(ball.x<20 || ball.x>780) ball.vx*=-0.8;
+    if(ball.y<20 || ball.y>480) ball.vy*=-0.8;
+
+    if(Math.hypot(player.x-ball.x,player.y-ball.y)<24) {
+      hasBall=true;
+    }
+  }
+
+  defenders.forEach(d=>{
+    let dx=ball.x-d.x;
+    let dy=ball.y-d.y;
+    let distance=Math.hypot(dx,dy)||1;
+    d.x+=dx/distance*1.25;
+    d.y+=dy/distance*1.25;
+
+    if(hasBall && Math.hypot(d.x-player.x,d.y-player.y)<23){
+      hasBall=false;
+      ball.x=player.x;
+      ball.y=player.y;
+      ball.vx=-2;
+      ball.vy=(Math.random()-.5)*3;
+    }
+  });
+
+  keeper.y+=Math.max(-2,Math.min(2,ball.y-keeper.y));
+
+  if(ball.x>785 && ball.y>210 && ball.y<290) {
+    homeScore++;
+    goalScored();
+  }
+
+  if(ball.x<15 && ball.y>210 && ball.y<290) {
+    awayScore++;
+    goalScored();
+  }
+
+  document.getElementById("score").innerText=homeScore+" - "+awayScore;
+}
+
+function shoot() {
+  if(!playing || !hasBall) return;
+  hasBall=false;
+  ball.x=player.x+15;
+  ball.y=player.y;
+  let power=5+rating/20;
+  ball.vx=power;
+  ball.vy=(250-player.y)*0.025;
+  document.getElementById("message").innerText="YOU TAKE THE SHOT!";
+}
+
+function goalScored() {
+  hasBall=true;
+  player.x=160;
+  player.y=250;
+  ball.x=180;
+  ball.y=250;
+  defenders[0].x=490;
+  defenders[0].y=170;
+  defenders[1].x=530;
+  defenders[1].y=330;
+  defenders[2].x=390;
+  defenders[2].y=250;
+  document.getElementById("message").innerText="GOALLLLLL! ⚽";
+}
+
+function startMatch() {
+  if(playing) return;
+
+  homeScore=0;
+  awayScore=0;
+  time=60;
+  hasBall=true;
+  player.x=160;
+  player.y=250;
+  ball.x=180;
+  ball.y=250;
+  playing=true;
+  lastTime=performance.now();
+
+  document.getElementById("score").innerText="0 - 0";
+  document.getElementById("message").innerText="THE MATCH IS ON!";
+  requestAnimationFrame(gameLoop);
+}
+
+function gameLoop(timestamp) {
+  if(!playing) return;
+
+  if(timestamp-lastTime>=1000) {
+    time--;
+    lastTime=timestamp;
+    document.getElementById("timer").innerText="TIME: "+time;
+  }
+
+  update();
+  draw();
+
+  if(time<=0) {
+    finishMatch();
+    return;
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+function finishMatch() {
+  playing=false;
+
+  if(homeScore>awayScore) {
+    wins++;
+    money+=250;
+    careerGoals+=homeScore;
+    document.getElementById("message").innerText="🏆 YOU WON! +£250";
+  } else if(homeScore===awayScore) {
+    money+=100;
+    careerGoals+=homeScore;
+    document.getElementById("message").innerText="DRAW! +£100";
+  } else {
+    money+=50;
+    careerGoals+=homeScore;
+    document.getElementById("message").innerText="YOU LOST! +£50";
+  }
+
+  updateStats();
+  document.getElementById("careerMessage").innerText=
+    "Season "+season+": "+wins+" wins and "+careerGoals+" career goals.";
+}
+
+function train() {
+  if(playing) return;
+  if(money<100) {
+    document.getElementById("trainingMessage").innerText="Not enough money!";
+    return;
+  }
+  if(rating>=99) {
+    document.getElementById("trainingMessage").innerText="Maximum rating reached!";
+    return;
+  }
+
+  money-=100;
+  rating=Math.min(99,rating+2);
+  document.getElementById("trainingMessage").innerText="Training complete! Rating increased!";
+  updateStats();
+}
+
+function nextSeason() {
+  if(playing) return;
+  season++;
+  document.getElementById("careerMessage").innerText=
+    "Welcome to season "+season+"! Keep working towards becoming a legend.";
+  document.getElementById("matchTitle").innerText=
+    "SEASON "+season+" : ALDERSHOT VS RIVALS FC";
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById("rating").innerText=rating;
+  document.getElementById("money").innerText=money;
+  document.getElementById("wins").innerText=wins;
+  document.getElementById("careerGoals").innerText=careerGoals;
+  document.getElementById("season").innerText=season;
+}
+
+draw();
+</script>
+</body>
+</html>
