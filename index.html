@@ -3,451 +3,453 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retro Football Career 2.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retro 3D Football Career</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:12px;background:#17233b;color:#17233b;font-family:monospace;text-align:center}
-h1{color:#ffd447;text-shadow:3px 3px #805a22;font-size:27px}
-h2{font-size:19px}
-.panel{background:#f4e5bd;border:4px solid #a77b43;padding:13px;margin:13px auto;max-width:850px;box-shadow:0 5px #0b1425}
-button,select{background:#ffd447;color:#17233b;border:3px solid #17233b;border-bottom:5px solid #99703c;padding:12px;margin:5px;font-family:monospace;font-weight:bold;cursor:pointer}
-button:active{transform:translateY(2px)}
-button:disabled{opacity:.4}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.stats div{background:#d9c69a;padding:12px;border:2px solid #987442;font-weight:bold;font-size:13px}
-.tabs{display:flex;flex-wrap:wrap;justify-content:center}
-.tab{background:#d9c69a}
-.active{background:#ffd447}
-.screen{display:none}
-.screen.show{display:block}
-canvas{width:100%;max-width:800px;border:4px solid white;image-rendering:pixelated;touch-action:none}
-#score{background:#17233b;color:#ffd447;padding:12px;font-size:28px}
-#message{background:#d9c69a;padding:10px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-td,th{padding:9px;border:2px solid #a77b43}
-th{background:#17233b;color:#ffd447}
-tr:nth-child(even){background:#e4d3ab}
-.small{font-size:12px;color:#665638}
-.control-row{display:flex;justify-content:center;gap:8px}
-.move{width:65px;height:58px;background:#3578c5;color:white;font-size:24px;touch-action:none;user-select:none}
-#shootButton{background:#d94a3a;color:white;width:180px;height:60px;font-size:19px}
-#mobileControls{touch-action:none;margin:12px}
-.progress{background:#b7a57b;height:13px;border:2px solid #17233b}
-.progress div{background:#26834b;height:100%}
-@media(max-width:500px){body{padding:5px}h1{font-size:22px}.panel{padding:8px}.stats div{font-size:11px}td,th{padding:6px}}
+body{margin:0;background:#101b2d;color:#fff;font-family:Arial,sans-serif;text-align:center}
+header{padding:16px;background:#172943;border-bottom:3px solid #e5ad35}
+h1{margin:0;color:#ffd45c;font-size:25px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:12px}
+button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;background:#e5ad35;color:#172238;cursor:pointer}
+button:active{transform:scale(.96)}
+.panel{display:none;padding:12px;max-width:850px;margin:auto}
+.panel.active{display:block}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:10px}
+.stat{background:#243954;padding:10px;border-radius:9px;min-width:90px}
+#game{width:100%;height: min(62vh,520px);display:block;border-radius:12px;background:#357c43;touch-action:none}
+#message{color:#ffd45c;font-weight:bold;min-height:24px}
+#mobileControls{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:650px;margin:12px auto;touch-action:none}
+#joystick{width:125px;height:125px;min-width:125px;border-radius:50%;background:#52677f;border:4px solid #d9c69a;position:relative;touch-action:none}
+#knob{position:absolute;width:53px;height:53px;background:#eee;border:4px solid #17233b;border-radius:50%;left:32px;top:32px;pointer-events:none}
+#actions{display:flex;flex-direction:column;gap:8px}
+.actionrow{display:flex;gap:6px;justify-content:center}
+.action{width:68px;height:55px;border-radius:50%;color:white;font-size:10px;padding:3px}
+.shoot{background:#e5a51c}.sprint{background:#248c48}.skill{background:#3278cf}.tackle{background:#d94a3a}.slide{background:#8c45b5}
+.card{background:#243954;padding:15px;margin:10px auto;border-radius:10px;max-width:500px}
+table{margin:auto;border-collapse:collapse;width:100%;max-width:500px}
+td,th{padding:9px;border-bottom:1px solid #52677f}
+small{color:#cbd5e1}
+@media(max-width:430px){
+ #joystick{width:105px;height:105px;min-width:105px}
+ #knob{left:22px;top:22px}
+ .action{width:59px;height:51px;font-size:9px}
+}
 </style>
 </head>
 <body>
+<header>
+<h1>⚽ RETRO 3D FOOTBALL</h1>
+<small>Your journey to football greatness</small>
+</header>
 
-<h1>⚽ RETRO FOOTBALL CAREER</h1>
-<p style="color:#ffd447">FROM ROOKIE TO LEGEND</p>
+<nav>
+<button onclick="showTab('career')">CAREER</button>
+<button onclick="showTab('match')">MATCH</button>
+<button onclick="showTab('training')">TRAINING</button>
+<button onclick="showTab('transfers')">TRANSFERS</button>
+<button onclick="showTab('league')">LEAGUE</button>
+</nav>
 
-<div class="panel">
- <h2 id="clubName">ALDERSHOT TOWN</h2>
- <div class="stats">
-  <div>⭐ Rating: <span id="rating">60</span></div>
-  <div>💰 Money: £<span id="money">500</span></div>
-  <div>⚽ Goals: <span id="goals">0</span></div>
-  <div>🏆 Trophies: <span id="trophies">0</span></div>
-  <div>📅 Season: <span id="season">1</span></div>
-  <div>💷 Weekly wage: £<span id="wage">50</span></div>
- </div>
- <p id="playerName">PLAYER: ROOKIE | POSITION: ST</p>
- <div class="progress"><div id="ratingBar" style="width:60%"></div></div>
+<div class="stats">
+ <div class="stat">⭐ Rating<br><b id="rating">60</b></div>
+ <div class="stat">💷 Money<br><b id="money">£500</b></div>
+ <div class="stat">⚽ Goals<br><b id="goals">0</b></div>
+ <div class="stat">🏆 Trophies<br><b id="trophies">0</b></div>
 </div>
 
-<div class="panel">
- <div class="tabs">
-  <button class="tab active" onclick="showScreen('career',this)">CAREER</button>
-  <button class="tab" onclick="showScreen('match',this)">MATCH</button>
-  <button class="tab" onclick="showScreen('training',this)">TRAINING</button>
-  <button class="tab" onclick="showScreen('transfers',this)">TRANSFERS</button>
-  <button class="tab" onclick="showScreen('league',this)">LEAGUE</button>
+<section id="career" class="panel active">
+ <div class="card">
+  <h2>YOUR PLAYER</h2>
+  <h1 id="playerName">ROOKIE</h1>
+  <p>Position: Striker</p>
+  <p>Club: <b id="club">Aldershot Town</b></p>
+  <p>Season: <b id="season">1</b></p>
+  <p>Weekly wage: £<span id="wage">50</span></p>
+  <button onclick="showTab('match')">PLAY MATCH ⚽</button>
  </div>
-</div>
+</section>
 
-<div id="career" class="screen show">
- <div class="panel">
-  <h2>👤 PLAYER PROFILE</h2>
-  <h1 id="profileRating">60 OVR</h1>
-  <p id="profileClub">ALDERSHOT TOWN</p>
-  <p id="profilePosition">STRIKER</p>
-  <p>Career goals: <span id="profileGoals">0</span></p>
-  <p>Matches played: <span id="matches">0</span></p>
- </div>
- <div class="panel">
-  <h2>🏟️ YOUR CLUB</h2>
-  <p id="clubDescription">Start your journey at Aldershot Town.</p>
-  <button onclick="showScreen('match')">PLAY NEXT MATCH ⚽</button>
-  <button onclick="nextWeek()">NEXT WEEK 📅</button>
-  <p>Week <span id="week">1</span> of 38</p>
- </div>
- <div class="panel">
-  <h2>📅 SEASON CALENDAR</h2>
-  <p id="calendar">Week 1: First match of the season!</p>
-  <p id="lastResult">No matches played yet.</p>
- </div>
-</div>
-
-<div id="match" class="screen">
- <div class="panel">
-  <h2 id="matchTitle">ALDERSHOT VS RIVALS FC</h2>
-  <div id="score">0 - 0</div>
-  <h3 id="timer">TIME: 60</h3>
-  <canvas id="game" width="800" height="500"></canvas>
-  <p class="small">MOVE WITH THE ARROWS | SHOOT TO SCORE</p>
-  <div id="mobileControls">
-   <div class="control-row">
-    <button class="move" onpointerdown="pressKey('w')" onpointerup="releaseKey('w')" onpointercancel="releaseKey('w')" onpointerleave="releaseKey('w')">⬆️</button>
+<section id="match" class="panel">
+ <h2>3D MATCH DAY</h2>
+ <p>Move towards the opposition goal and score!</p>
+ <div id="message">Press START MATCH to begin.</div>
+ <button onclick="startMatch()">START MATCH</button>
+ <button onclick="resetMatch()">RESET MATCH</button>
+ <h2 id="score">0 - 0</h2>
+ <canvas id="game"></canvas>
+ <div id="mobileControls">
+  <div id="joystick"><div id="knob"></div></div>
+  <div id="actions">
+   <div class="actionrow">
+    <button class="action skill" onclick="skillMove()">SKILL</button>
+    <button class="action sprint" id="sprintBtn">SPRINT</button>
    </div>
-   <div class="control-row">
-    <button class="move" onpointerdown="pressKey('a')" onpointerup="releaseKey('a')" onpointercancel="releaseKey('a')" onpointerleave="releaseKey('a')">⬅️</button>
-    <button class="move" onpointerdown="pressKey('s')" onpointerup="releaseKey('s')" onpointercancel="releaseKey('s')" onpointerleave="releaseKey('s')">⬇️</button>
-    <button class="move" onpointerdown="pressKey('d')" onpointerup="releaseKey('d')" onpointercancel="releaseKey('d')" onpointerleave="releaseKey('d')">➡️</button>
+   <div class="actionrow">
+    <button class="action slide" onclick="slideTackle()">SLIDE</button>
+    <button class="action shoot" onclick="shoot()">SHOOT</button>
+    <button class="action tackle" onclick="tackle()">TACKLE</button>
    </div>
-   <button id="shootButton" onclick="shoot()">⚽ SHOOT!</button>
   </div>
-  <h3 id="message">Ready to play?</h3>
-  <button onclick="startMatch()">▶ START MATCH</button>
  </div>
-</div>
+ <small>Keyboard: WASD or arrow keys to move, SPACE to shoot.</small>
+</section>
 
-<div id="training" class="screen">
- <div class="panel">
-  <h2>🏋️ TRAINING CENTRE</h2>
-  <h3>PLAYER RATING: <span id="trainingRating">60</span></h3>
-  <p>Improve your football skills.</p>
-  <button onclick="train()">TRAIN PLAYER (£100)</button>
-  <p id="trainingMessage">Training costs £100 and adds 2 rating points.</p>
+<section id="training" class="panel">
+ <div class="card">
+  <h2>TRAINING GROUND</h2>
+  <p>Improve your player rating by training.</p>
+  <p>Cost: £100 | Reward: +2 rating</p>
+  <button onclick="train()">TRAIN NOW</button>
  </div>
-</div>
+</section>
 
-<div id="transfers" class="screen">
- <div class="panel">
-  <h2>🔄 TRANSFER MARKET</h2>
-  <p>Clubs are watching your performances!</p>
-  <div id="transferOffers"></div>
-  <p id="transferMessage">Play matches to attract bigger clubs.</p>
+<section id="transfers" class="panel">
+ <div class="card">
+  <h2>TRANSFER MARKET</h2>
+  <p>Choose a club to try and join.</p>
+  <div id="transferList"></div>
  </div>
-</div>
+</section>
 
-<div id="league" class="screen">
- <div class="panel">
-  <h2>🏆 LEAGUE TABLE</h2>
+<section id="league" class="panel">
+ <div class="card">
+  <h2>LEAGUE TABLE</h2>
   <table>
-   <thead><tr><th>POS</th><th>CLUB</th><th>PTS</th></tr></thead>
+   <thead><tr><th>Club</th><th>Played</th><th>Points</th></tr></thead>
    <tbody id="leagueTable"></tbody>
   </table>
+  <p><small>Play matches to earn points.</small></p>
  </div>
-</div>
+</section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const clubs=[
- {name:"Aldershot Town",rating:60,wage:50,fee:0},
- {name:"Wrexham",rating:65,wage:120,fee:500},
- {name:"Brighton",rating:75,wage:400,fee:2000},
- {name:"Liverpool",rating:85,wage:1000,fee:5000},
- {name:"Real Madrid",rating:95,wage:2500,fee:12000}
-];
-
-let player={
- name:"ROOKIE",position:"ST",club:0,rating:60,
- money:500,goals:0,trophies:0,matches:0,
- season:1,week:1,wins:0,wage:50
+const saved = JSON.parse(localStorage.getItem("retro3dSave") || "null");
+let player = saved || {
+ rating:60,money:500,goals:0,trophies:0,
+ club:"Aldershot Town",season:1,wage:50,points:0,played:0
 };
 
-let keys={};
-let homeScore=0,awayScore=0,time=60,playing=false;
-let playerPos={x:160,y:250};
-let ball={x:180,y:250,vx:0,vy:0};
-let keeper={x:750,y:250};
-let defenders=[{x:480,y:150},{x:520,y:350},{x:400,y:250}];
-let hasBall=true,lastTime=0,matchOpponent="Rivals FC";
-let leaguePoints=0;
-
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-
-function showScreen(id,button){
- document.querySelectorAll(".screen").forEach(s=>s.classList.remove("show"));
- document.getElementById(id).classList.add("show");
- document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
- if(button)button.classList.add("active");
- if(id==="transfers")drawTransfers();
- if(id==="league")drawLeague();
- draw();
+function save(){
+ localStorage.setItem("retro3dSave",JSON.stringify(player));
+ updateStats();
 }
+function updateStats(){
+ document.getElementById("rating").textContent=player.rating;
+ document.getElementById("money").textContent="£"+player.money;
+ document.getElementById("goals").textContent=player.goals;
+ document.getElementById("trophies").textContent=player.trophies;
+ document.getElementById("club").textContent=player.club;
+ document.getElementById("season").textContent=player.season;
+ document.getElementById("wage").textContent=player.wage;
+}
+function showTab(id){
+ document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ if(id==="match") resizeGame();
+}
+function train(){
+ if(player.money<100){alert("You need £100 to train!");return;}
+ player.money-=100;
+ player.rating=Math.min(99,player.rating+2);
+ save();
+ alert("Training complete! Your rating increased.");
+}
+const clubs=[
+ ["Wrexham",65,500],
+ ["Brighton",78,1500],
+ ["Liverpool",90,5000],
+ ["Real Madrid",95,10000]
+];
+function drawTransfers(){
+ document.getElementById("transferList").innerHTML="";
+ clubs.forEach(c=>{
+  const div=document.createElement("div");
+  div.className="card";
+  div.innerHTML="<b>"+c[0]+"</b><p>Club rating: "+c[1]+"</p><p>Signing fee: £"+c[2]+"</p>";
+  const btn=document.createElement("button");
+  btn.textContent="JOIN CLUB";
+  btn.onclick=()=>transfer(c);
+  div.appendChild(btn);
+  document.getElementById("transferList").appendChild(div);
+ });
+}
+function transfer(c){
+ if(player.rating<c[1]){alert("Your rating is too low for this club!");return;}
+ if(player.money<c[2]){alert("You need more money!");return;}
+ player.money-=c[2];player.club=c[0];player.wage=c[1]*5;
+ save();alert("Welcome to "+c[0]+"!");
+}
+function drawLeague(){
+ const teams=[
+  ["Your club",player.played,player.points],
+  ["Wrexham",3,6],["Brighton",3,5],
+  ["Liverpool",3,7],["Arsenal",3,4]
+ ];
+ teams[0][0]=player.club;
+ teams.sort((a,b)=>b[2]-a[2]);
+ document.getElementById("leagueTable").innerHTML=teams.map(t=>
+  "<tr><td>"+t[0]+"</td><td>"+t[1]+"</td><td>"+t[2]+"</td></tr>"
+ ).join("");
+}
+updateStats();drawTransfers();drawLeague();
 
-document.addEventListener("keydown",e=>{
+// 3D MATCH ENGINE
+const canvas=document.getElementById("game");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91c8ed);
+scene.fog=new THREE.Fog(0x91c8ed,65,120);
+const camera=new THREE.PerspectiveCamera(60,1,0.1,200);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x446644,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-20,35,20);sun.castShadow=true;
+scene.add(sun);
+
+const grass=new THREE.Mesh(
+ new THREE.PlaneGeometry(60,100),
+ new THREE.MeshStandardMaterial({color:0x278343})
+);
+grass.rotation.x=-Math.PI/2;
+grass.position.y=-0.1;
+grass.receiveShadow=true;scene.add(grass);
+
+function line(points,color=0xffffff){
+ const geometry=new THREE.BufferGeometry().setFromPoints(
+  points.map(p=>new THREE.Vector3(p[0],0.03,p[1]))
+ );
+ scene.add(new THREE.Line(geometry,new THREE.LineBasicMaterial({color})));
+}
+line([[-29,-49],[29,-49],[29,49],[-29,49],[-29,-49]]);
+line([[-29,0],[29,0]]);
+line([[-29,-49],[-29,49]]);
+line([[29,-49],[29,49]]);
+line([[-29,-49],[29,-49]]);
+line([[-29,49],[29,49]]);
+// Centre circle
+const circle=new THREE.Mesh(new THREE.RingGeometry(9.8,10,64),
+ new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+circle.rotation.x=-Math.PI/2;circle.position.y=0.04;scene.add(circle);
+// Penalty box
+line([[-18,-49],[-18,-35],[18,-35],[18,-49]]);
+line([[-9,-49],[-9,-42],[9,-42],[9,-49]]);
+
+function makePlayer(color,x,z){
+ const group=new THREE.Group();
+ const shirt=new THREE.Mesh(
+  new THREE.CylinderGeometry(.65,.8,1.5,12),
+  new THREE.MeshStandardMaterial({color})
+ );
+ shirt.position.y=1.7;shirt.castShadow=true;group.add(shirt);
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.43,12,12),
+  new THREE.MeshStandardMaterial({color:0xf0c49b})
+ );
+ head.position.y=2.75;head.castShadow=true;group.add(head);
+ const legmat=new THREE.MeshStandardMaterial({color:0x18243b});
+ for(let i=-1;i<=1;i+=2){
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.9,8),legmat);
+  leg.position.set(i*.28,.65,0);group.add(leg);
+ }
+ group.position.set(x,0,z);scene.add(group);
+ return group;
+}
+const football=makePlayer(0xf2bd32,0,23);
+const keeper=makePlayer(0xe53935,0,-44);
+const defenders=[
+ makePlayer(0x2455bd,-10,-8),
+ makePlayer(0x2455bd,10,-13),
+ makePlayer(0x2455bd,-4,-24)
+];
+const ball=new THREE.Mesh(
+ new THREE.SphereGeometry(.42,20,20),
+ new THREE.MeshStandardMaterial({color:0xffffff})
+);
+ball.position.set(0,.45,21);ball.castShadow=true;scene.add(ball);
+
+// Goal frame
+function post(x,y,z,sx,sy,sz){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),
+  new THREE.MeshStandardMaterial({color:0xffffff}));
+ m.position.set(x,y,z);scene.add(m);
+}
+post(-8,2,-49,.35,4,.35);
+post(8,2,-49,.35,4,.35);
+post(0,4,-49,16,.35,.35);
+
+let px=0,pz=23,bx=0,bz=21;
+let ballVX=0,ballVZ=0;
+let playing=false,hasBall=true;
+let score=0,opponentScore=0;
+let joystickX=0,joystickY=0,sprinting=false;
+let skillUntil=0;
+let cooldown={shoot:0,tackle:0,slide:0,skill:0};
+const keys={};
+
+function resizeGame(){
+ const w=canvas.clientWidth||350,h=canvas.clientHeight||350;
+ renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+window.addEventListener("resize",resizeGame);
+resizeGame();
+
+function updatePositions(){
+ football.position.set(px,0,pz);
+ ball.position.set(bx,.45,bz);
+}
+function startMatch(){
+ playing=true;
+ document.getElementById("message").textContent="MATCH ON! Get the ball in the net!";
+}
+function resetMatch(){
+ score=0;opponentScore=0;
+ px=0;pz=23;bx=0;bz=21;
+ ballVX=0;ballVZ=0;hasBall=true;
+ defenders[0].position.set(-10,0,-8);
+ defenders[1].position.set(10,0,-13);
+ defenders[2].position.set(-4,0,-24);
+ keeper.position.set(0,0,-44);
+ document.getElementById("score").textContent="0 - 0";
+ document.getElementById("message").textContent="Ready for kick-off!";
+ playing=false;updatePositions();
+}
+function shoot(){
+ if(!playing||!hasBall||Date.now()<cooldown.shoot)return;
+ cooldown.shoot=Date.now()+500;
+ hasBall=false;ballVX=(Math.random()-.5)*.12;ballVZ=-1.15;
+ document.getElementById("message").textContent="SHOT! ⚽";
+}
+function skillMove(){
+ if(!playing||Date.now()<cooldown.skill)return;
+ cooldown.skill=Date.now()+2000;skillUntil=Date.now()+1000;
+ document.getElementById("message").textContent="SKILL MOVE!";
+}
+function tackle(){
+ if(!playing||Date.now()<cooldown.tackle)return;
+ cooldown.tackle=Date.now()+900;
+ defenders.forEach(d=>{
+  if(Math.hypot(d.position.x-px,d.position.z-pz)<5){
+   d.position.x+=Math.sign(d.position.x-px||1)*5;
+   hasBall=true;bx=px;bz=pz-2;
+  }
+ });
+}
+function slideTackle(){
+ if(!playing||Date.now()<cooldown.slide)return;
+ cooldown.slide=Date.now()+1700;
+ defenders.forEach(d=>{
+  if(Math.hypot(d.position.x-px,d.position.z-pz)<7){
+   d.position.x+=Math.sign(d.position.x-px||1)*7;
+   hasBall=true;bx=px;bz=pz-2;
+  }
+ });
+}
+function goal(){
+ score++;player.goals++;player.money+=100;
+ player.played++;player.points+=3;
+ player.trophies+=score===3?1:0;
+ document.getElementById("score").textContent=score+" - "+opponentScore;
+ document.getElementById("message").textContent="GOOOOOAL! +£100";
+ save();drawLeague();
+ px=0;pz=23;bx=0;bz=21;hasBall=true;
+ ballVX=0;ballVZ=0;
+}
+function update(){
+ requestAnimationFrame(update);
+ const dt=1;
+ if(playing){
+  let mx=joystickX,my=joystickY;
+  if(keys.w||keys.arrowup)my=-1;
+  if(keys.s||keys.arrowdown)my=1;
+  if(keys.a||keys.arrowleft)mx=-1;
+  if(keys.d||keys.arrowright)mx=1;
+  const len=Math.hypot(mx,my);
+  if(len>1){mx/=len;my/=len;}
+  let speed=.22+player.rating/400;
+  if(sprinting)speed*=1.7;
+  if(Date.now()<skillUntil)speed*=1.4;
+  px+=mx*speed;pz+=my*speed;
+  px=Math.max(-27,Math.min(27,px));
+  pz=Math.max(-46,Math.min(46,pz));
+
+  if(hasBall){bx=px; bz=pz-1.5;}
+  else{
+   bx+=ballVX;bz+=ballVZ;
+   ballVX*=.985;ballVZ*=.985;
+   if(bz<-49&&Math.abs(bx)<8){goal();}
+   if(bz<-48&&Math.abs(bx)>=8){ballVZ=Math.abs(ballVZ)*.7;}
+   if(Math.hypot(bx-px,bz-pz)<2.2){hasBall=true;}
+  }
+  // Simple defenders follow the player
+  defenders.forEach((d,i)=>{
+   const dx=px-d.position.x,dz=pz-d.position.z;
+   const distance=Math.hypot(dx,dz);
+   if(distance>2.5){
+    d.position.x+=dx/distance*.035;
+    d.position.z+=dz/distance*.035;
+   }else if(hasBall){
+    hasBall=false;bx=px;bz=pz-2;ballVZ=.3;
+    document.getElementById("message").textContent="The defender took the ball!";
+   }
+  });
+  keeper.position.x+=Math.max(-.12,Math.min(.12,bx-keeper.position.x));
+  updatePositions();
+ }
+ camera.position.set(px*.35,13,pz+17);
+ camera.lookAt(px,0,pz-12);
+ ball.rotation.x+=.04;
+ ball.rotation.z+=.03;
+ renderer.render(scene,camera);
+}
+update();
+
+// Keyboard controls
+window.addEventListener("keydown",e=>{
  keys[e.key.toLowerCase()]=true;
  if(e.code==="Space"){e.preventDefault();shoot();}
 });
-document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-function pressKey(k){keys[k]=true}
-function releaseKey(k){keys[k]=false}
+window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
-function drawPitch(){
- ctx.fillStyle="#16803b";ctx.fillRect(0,0,800,500);
- for(let i=0;i<8;i++){
-  ctx.fillStyle=i%2===0?"#16803b":"#19743a";
-  ctx.fillRect(i*100,0,100,500);
- }
- ctx.strokeStyle="white";ctx.lineWidth=4;
- ctx.strokeRect(20,20,760,460);
- ctx.beginPath();ctx.moveTo(400,20);ctx.lineTo(400,480);ctx.stroke();
- ctx.beginPath();ctx.arc(400,250,70,0,Math.PI*2);ctx.stroke();
- ctx.strokeRect(20,140,110,220);
- ctx.strokeRect(670,140,110,220);
- ctx.fillRect(0,210,20,80);ctx.fillRect(780,210,20,80);
+// Joystick controls
+const joystick=document.getElementById("joystick");
+const knob=document.getElementById("knob");
+let pointer=null;
+function moveStick(e){
+ const r=joystick.getBoundingClientRect();
+ let dx=e.clientX-r.left-r.width/2;
+ let dy=e.clientY-r.top-r.height/2;
+ const max=r.width/2-28;
+ const dist=Math.hypot(dx,dy);
+ if(dist>max){dx=dx/dist*max;dy=dy/dist*max;}
+ joystickX=dx/max;joystickY=dy/max;
+ knob.style.left=(r.width/2+dx-26)+"px";
+ knob.style.top=(r.height/2+dy-26)+"px";
 }
-
-function drawPlayer(x,y,color,n){
- ctx.fillStyle=color;ctx.fillRect(x-12,y-15,24,30);
- ctx.fillStyle="#f5c99b";ctx.fillRect(x-8,y-28,16,13);
- ctx.fillStyle="black";ctx.font="12px monospace";
- ctx.fillText(n,x-4,y+5);
+function resetStick(){
+ joystickX=0;joystickY=0;pointer=null;
+ knob.style.left=window.innerWidth<=430?"22px":"32px";
+ knob.style.top=window.innerWidth<=430?"22px":"32px";
 }
-function draw(){
- if(!ctx)return;
- drawPitch();
- defenders.forEach(d=>drawPlayer(d.x,d.y,"#dc3333","2"));
- drawPlayer(keeper.x,keeper.y,"#eab308","1");
- drawPlayer(playerPos.x,playerPos.y,"#2563eb","10");
- ctx.fillStyle="white";ctx.beginPath();
- ctx.arc(ball.x,ball.y,8,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="black";ctx.lineWidth=2;ctx.stroke();
-}
+joystick.addEventListener("pointerdown",e=>{
+ pointer=e.pointerId;joystick.setPointerCapture(pointer);moveStick(e);
+});
+joystick.addEventListener("pointermove",e=>{
+ if(e.pointerId===pointer)moveStick(e);
+});
+joystick.addEventListener("pointerup",resetStick);
+joystick.addEventListener("pointercancel",resetStick);
 
-function resetPositions(){
- playerPos={x:160,y:250};
- ball={x:180,y:250,vx:0,vy:0};
- keeper={x:750,y:250};
- defenders=[{x:480,y:150},{x:520,y:350},{x:400,y:250}];
- hasBall=true;
-}
-
-function startMatch(){
- if(playing)return;
- homeScore=0;awayScore=0;time=60;
- resetPositions();
- playing=true;
- document.getElementById("score").innerText="0 - 0";
- document.getElementById("timer").innerText="TIME: 60";
- document.getElementById("message").innerText="KICK OFF!";
- lastTime=performance.now();
- requestAnimationFrame(gameLoop);
-}
-
-function shoot(){
- if(!playing||!hasBall)return;
- hasBall=false;
- ball.x=playerPos.x+15;ball.y=playerPos.y;
- ball.vx=7+player.rating/25;
- ball.vy=(250-playerPos.y)*0.025;
- document.getElementById("message").innerText="YOU TAKE THE SHOT!";
-}
-
-function scoreGoal(home){
- if(home)homeScore++;else awayScore++;
- hasBall=true;
- document.getElementById("score").innerText=homeScore+" - "+awayScore;
- document.getElementById("message").innerText=home?"GOALLLLLL! ⚽":"THE OPPONENT SCORES!";
- resetPositions();
-}
-
-function update(){
- if(!playing)return;
- let speed=3+player.rating/100;
- if(keys.w||keys.arrowup)playerPos.y-=speed;
- if(keys.s||keys.arrowdown)playerPos.y+=speed;
- if(keys.a||keys.arrowleft)playerPos.x-=speed;
- if(keys.d||keys.arrowright)playerPos.x+=speed;
- playerPos.x=Math.max(35,Math.min(765,playerPos.x));
- playerPos.y=Math.max(35,Math.min(465,playerPos.y));
-
- if(hasBall){
-  ball.x=playerPos.x+18;ball.y=playerPos.y;
- }else{
-  ball.x+=ball.vx;ball.y+=ball.vy;
-  ball.vx*=.985;ball.vy*=.985;
- }
-
- // Goal detection
- if(ball.x>780&&ball.y>210&&ball.y<290){scoreGoal(true);return}
- if(ball.x<20&&ball.y>210&&ball.y<290){scoreGoal(false);return}
-
- if(!hasBall){
-  if(ball.x<20||ball.x>780)ball.vx*=-.8;
-  if(ball.y<20||ball.y>480)ball.vy*=-.8;
-  if(Math.hypot(playerPos.x-ball.x,playerPos.y-ball.y)<23)hasBall=true;
- }
-
- defenders.forEach(d=>{
-  let dx=ball.x-d.x,dy=ball.y-d.y;
-  let dist=Math.hypot(dx,dy)||1;
-  d.x+=dx/dist*1.1;d.y+=dy/dist*1.1;
-  if(hasBall&&Math.hypot(d.x-playerPos.x,d.y-playerPos.y)<22){
-   hasBall=false;ball.vx=-2;ball.vy=(Math.random()-.5)*3;
-  }
- });
-
- keeper.y+=Math.max(-2,Math.min(2,ball.y-keeper.y));
- if(!hasBall&&Math.hypot(keeper.x-ball.x,keeper.y-ball.y)<23){
-  ball.vx=-Math.abs(ball.vx)*.7;
-  ball.vy=(Math.random()-.5)*5;
- }
-}
-
-function gameLoop(timestamp){
- if(!playing)return;
- if(timestamp-lastTime>=1000){
-  time--;lastTime=timestamp;
-  document.getElementById("timer").innerText="TIME: "+time;
- }
- update();draw();
- if(time<=0){finishMatch();return}
- requestAnimationFrame(gameLoop);
-}
-
-function finishMatch(){
- playing=false;
- player.matches++;
- let result="";
- if(homeScore>awayScore){
-  player.money+=250;player.wins=(player.wins||0)+1;
-  player.goals+=homeScore;leaguePoints+=3;
-  result="YOU WON! +£250";
- }else if(homeScore===awayScore){
-  player.money+=100;player.goals+=homeScore;leaguePoints++;
-  result="DRAW! +£100";
- }else{
-  player.money+=50;player.goals+=homeScore;
-  result="YOU LOST! +£50";
- }
- player.money+=player.wage;
- document.getElementById("message").innerText=result;
- document.getElementById("lastResult").innerText=
-  "Week "+player.week+": "+homeScore+" - "+awayScore+" against "+matchOpponent;
- document.getElementById("calendar").innerText=
-  "Match completed. Your next fixture is coming up!";
- updateStats();saveGame();
-}
-
-function train(){
- if(playing)return;
- if(player.money<100){
-  document.getElementById("trainingMessage").innerText="Not enough money!";
-  return;
- }
- if(player.rating>=99){
-  document.getElementById("trainingMessage").innerText="Maximum rating reached!";
-  return;
- }
- player.money-=100;
- player.rating=Math.min(99,player.rating+2);
- document.getElementById("trainingMessage").innerText="TRAINING COMPLETE! +2 RATING";
- updateStats();saveGame();
-}
-
-function nextWeek(){
- if(playing)return;
- if(player.week>=38){
-  player.season++;player.week=1;
-  player.trophies+=player.wins>=25?1:0;
-  player.wins=0;leaguePoints=0;
-  alert("NEW SEASON! Season "+player.season);
- }else player.week++;
- document.getElementById("calendar").innerText=
-  "Season "+player.season+" | Week "+player.week+" | Match week!";
- updateStats();saveGame();
-}
-
-function drawTransfers(){
- let html="";
- clubs.forEach((c,i)=>{
-  if(i===player.club)return;
-  let available=player.rating>=c.rating-12;
-  html+=`<div style="background:#d9c69a;padding:10px;margin:8px;border:2px solid #987442">
-   <h3>🏟️ ${c.name}</h3>
-   <p>Club rating: ${c.rating} | Weekly wage: £${c.wage}</p>
-   <p>Transfer fee: £${c.fee}</p>
-   <button ${available?"":"disabled"} onclick="joinClub(${i})">
-   ${available?"ACCEPT TRANSFER":"RATING TOO LOW"}
-   </button>
-  </div>`;
- });
- document.getElementById("transferOffers").innerHTML=html;
-}
-
-function joinClub(i){
- let c=clubs[i];
- if(player.rating<c.rating-12)return;
- if(player.money<c.fee){
-  document.getElementById("transferMessage").innerText="You need more money for this transfer!";
-  return;
- }
- player.money-=c.fee;
- player.club=i;player.wage=c.wage;
- document.getElementById("transferMessage").innerText=
-  "TRANSFER COMPLETE! WELCOME TO "+c.name.toUpperCase()+"!";
- updateStats();drawTransfers();saveGame();
-}
-
-function drawLeague(){
- let teams=["Your Club","Rivals FC","United FC","City FC","Athletic FC"];
- let scores=[leaguePoints,22,18,15,10];
- let data=teams.map((name,i)=>({name,score:scores[i]}));
- data.sort((a,b)=>b.score-a.score);
- document.getElementById("leagueTable").innerHTML=
-  data.map((t,i)=>`<tr><td>${i+1}</td><td>${t.name}</td><td>${t.score}</td></tr>`).join("");
-}
-
-function updateStats(){
- let c=clubs[player.club];
- document.getElementById("clubName").innerText=c.name.toUpperCase();
- document.getElementById("profileClub").innerText=c.name;
- document.getElementById("clubDescription").innerText="You play for "+c.name+". Make your club proud!";
- document.getElementById("rating").innerText=player.rating;
- document.getElementById("money").innerText=player.money;
- document.getElementById("goals").innerText=player.goals;
- document.getElementById("trophies").innerText=player.trophies;
- document.getElementById("season").innerText=player.season;
- document.getElementById("wage").innerText=player.wage;
- document.getElementById("week").innerText=player.week;
- document.getElementById("profileRating").innerText=player.rating+" OVR";
- document.getElementById("profilePosition").innerText=player.position;
- document.getElementById("profileGoals").innerText=player.goals;
- document.getElementById("matches").innerText=player.matches;
- document.getElementById("trainingRating").innerText=player.rating;
- document.getElementById("playerName").innerText=
-  "PLAYER: "+player.name+" | POSITION: "+player.position;
- document.getElementById("ratingBar").style.width=player.rating+"%";
- document.getElementById("matchTitle").innerText=
-  c.name.toUpperCase()+" VS "+matchOpponent.toUpperCase();
-}
-
-function saveGame(){
- localStorage.setItem("retroFootballCareer",JSON.stringify(player));
- localStorage.setItem("retroLeaguePoints",leaguePoints);
-}
-
-function loadGame(){
- try{
-  let saved=localStorage.getItem("retroFootballCareer");
-  if(saved){
-   let data=JSON.parse(saved);
-   if(data&&Number.isInteger(data.club)&&data.club>=0&&data.club<clubs.length){
-    player={...player,...data};
-   }
-  }
-  leaguePoints=Number(localStorage.getItem("retroLeaguePoints"))||0;
- }catch(e){}
-}
-
-loadGame();
-updateStats();
-draw();
+const sprintBtn=document.getElementById("sprintBtn");
+sprintBtn.addEventListener("pointerdown",e=>{e.preventDefault();sprinting=true;});
+sprintBtn.addEventListener("pointerup",()=>sprinting=false);
+sprintBtn.addEventListener("pointercancel",()=>sprinting=false);
+sprintBtn.addEventListener("pointerleave",()=>sprinting=false);
 </script>
 </body>
 </html>
